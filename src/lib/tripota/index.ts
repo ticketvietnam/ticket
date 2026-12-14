@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { assertDateWindow, TripotaClient, TripotaError } from "./client";
+import { assertDateWindow, describeError, TripotaClient, TripotaError } from "./client";
 import { mockSearch } from "./mock";
 import { normalizeSearch } from "./normalize";
 import { SYSTEMS, type FlightOffer, type SearchInput } from "./types";
@@ -76,7 +76,10 @@ export async function searchFlights(input: SearchInput): Promise<SearchResult> {
   const errors: SearchResult["errors"] = [];
   settled.forEach((r, i) => {
     if (r.status === "fulfilled") offers.push(...normalizeSearch(r.value));
-    else errors.push({ system: systems[i], message: publicMessage(r.reason) });
+    else {
+      console.warn(`[tripota] ${systems[i]} lỗi: ${describeError(r.reason)}`);
+      errors.push({ system: systems[i], message: publicMessage(r.reason) });
+    }
   });
   offers.sort((a, b) => a.priceAdt - b.priceAdt);
 

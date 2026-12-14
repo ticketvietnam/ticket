@@ -115,3 +115,14 @@ describe("client Tripota", () => {
     await expect(makeClient(fetchFn).search("VJ", input)).rejects.toMatchObject({ code: "NF" });
   });
 });
+
+describe("ghi lỗi mạng", () => {
+  it("ghi kèm mã nguyên nhân vào nhật ký", async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockRejectedValue(
+      Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } }),
+    );
+    const log = vi.fn();
+    await expect(makeClient(fetchFn, log).search("VJ", input)).rejects.toThrow("fetch failed");
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ ok: false, error: "fetch failed (ECONNRESET)" }));
+  });
+});

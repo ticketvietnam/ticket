@@ -89,7 +89,7 @@ export class TripotaClient {
         command,
         ok: false,
         durationMs: Date.now() - started,
-        error: err instanceof Error ? err.message.slice(0, 500) : String(err),
+        error: describeError(err),
       });
       throw err;
     }
@@ -139,6 +139,14 @@ export function assertDateWindow(date: string, now = new Date()): void {
   const max = new Date(Date.parse(today) + MAX_DAYS_AHEAD * 86_400_000).toISOString().slice(0, 10);
   if (date < today) throw new TripotaError("Ngày bay đã qua", "DATE_PAST", null);
   if (date > max) throw new TripotaError("Chỉ tìm được chuyến trong vòng 365 ngày tới", "DATE_TOO_FAR", null);
+}
+
+/** Thông điệp lỗi kèm mã nguyên nhân mạng (ECONNRESET, ENOTFOUND, ...), không chứa token. */
+export function describeError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err).slice(0, 500);
+  const cause = (err as { cause?: { code?: string; message?: string } }).cause;
+  const detail = cause?.code ?? cause?.message;
+  return (detail ? `${err.message} (${detail})` : err.message).slice(0, 500);
 }
 
 async function readJson(res: Response): Promise<unknown> {
