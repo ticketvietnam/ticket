@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalLinks } from "@/components/site/LegalLinks";
 import { otherSilos, SILOS, type Silo } from "@/lib/silos";
 
 /** Khung chung của một phân hệ: đầu trang riêng, nội dung, dải liên kết nhỏ ở cuối trang. */
@@ -30,6 +31,7 @@ export function SiloFooter({ current }: { current: Silo["slug"] }) {
           </Link>
         ))}
       </nav>
+      <LegalLinks />
     </footer>
   );
 }
