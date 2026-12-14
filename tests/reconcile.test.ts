@@ -22,6 +22,9 @@ describe("đơn bất thường", () => {
     expect(types({ status: "PAID", paidAt: new Date("2026-12-14T09:40:00Z") })).toEqual([]);
     expect(types({ status: "PAID", paidAt: new Date("2026-12-14T09:20:00Z") })).toEqual(["PAID_NOT_ISSUED"]);
     expect(types({ paidAmount: 900 })).toEqual(["AMOUNT_MISMATCH"]);
+    const pending = { status: "HOLD_PENDING", paidAmount: null, paidAt: null, issuedAt: null, paidPayments: 0 };
+    expect(types({ ...pending, createdAt: new Date("2026-12-14T09:57:00Z") })).toEqual([]);
+    expect(types({ ...pending, createdAt: new Date("2026-12-14T09:50:00Z") })).toEqual(["HOLD_PENDING_STUCK"]);
     expect(types({ paidPayments: 2 })).toEqual(["DOUBLE_PAYMENT"]);
   });
 });

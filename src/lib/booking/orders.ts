@@ -11,9 +11,9 @@ import {
 } from "@/lib/tripota";
 import { describeError } from "@/lib/tripota/client";
 import { mockScenario } from "@/lib/tripota/mock";
-import { enqueueOrderEmail } from "@/lib/email/outbox";
+import { enqueueNoticeEmail, enqueueOrderEmail } from "@/lib/email/outbox";
 import { raiseAlert } from "@/lib/ops/alerts";
-import type { EmailKind } from "@/lib/email/templates";
+import type { EmailKind, Notice } from "@/lib/email/templates";
 import { toTripotaContacts, toTripotaPassengers, type ContactInput, type PassengerInput } from "./passengers";
 
 export const ORDER_STATUS = {
@@ -123,10 +123,23 @@ export async function cancelHold(orderId: string, finalStatus: "CANCELLED" | "EX
   try {
     await cancelBooking(order.mode, order.system, order.bookingCode);
     await db().flightOrder.update({ where: { id: orderId }, data: { status: finalStatus, lastError: null } });
+    if (finalStatus === ORDER_STATUS.expired) await queueNotice(orderId, "expired", expiredNotice(order.code));
   } catch (err) {
     await db().flightOrder.update({ where: { id: orderId }, data: { lastError: `Hủy lỗi: ${describeError(err)}` } });
     throw err;
   }
+}
+
+/** Sau bao lâu thì đơn HOLD_PENDING được coi là kẹt (app dừng giữa lúc gọi giữ chỗ). */
+export const HOLD_PENDING_STUCK_MS = 5 * 60_000;
+
+/** Nhân viên đóng đơn kẹt ở bước giữ chỗ sau khi đã kiểm tra trên Tripota. */
+export async function closeStuckHold(orderId: string, by: string, now = new Date()): Promise<boolean> {
+  const r = await db().flightOrder.updateMany({
+    where: { id: orderId, status: ORDER_STATUS.holdPending, createdAt: { lte: new Date(now.getTime() - HOLD_PENDING_STUCK_MS) } },
+    data: { status: ORDER_STATUS.holdFailed, lastError: `Giữ chỗ không rõ kết quả, ${by} đã kiểm tra và đóng đơn` },
+  });
+  return r.count > 0;
 }
 
 /**
@@ -134,9 +147,10 @@ export async function cancelHold(orderId: string, finalStatus: "CANCELLED" | "EX
  * - Chỗ đã bị hãng hủy: cập nhật đơn.
  * - Xuất vé không rõ kết quả: TICKETED thì ghi nhận vé; còn OK (chưa xuất) thì trả về PAID để xuất lại.
  */
-export async function refreshHold(orderId: string): Promise<void> {
+export async function refreshHold(orderId: string, opts: { allowRetry?: boolean } = {}): Promise<"issued" | "paid" | "unchanged"> {
+  const allowRetry = opts.allowRetry ?? true;
   const order = await db().flightOrder.findUniqueOrThrow({ where: { id: orderId } });
-  if (!order.bookingCode) return;
+  if (!order.bookingCode) return "unchanged";
   const r = await retrieveBooking(order.mode, order.system, order.bookingCode, order.mode === "mock" ? mockScenario(order.contactEmail) : null);
   const data: Prisma.FlightOrderUpdateInput = { lastError: null };
   if (r.expiresAt && order.status === ORDER_STATUS.held) data.holdExpiresAt = r.expiresAt;
@@ -147,14 +161,42 @@ export async function refreshHold(orderId: string): Promise<void> {
       data.status = ORDER_STATUS.issued;
       data.issuedAt = order.issuedAt ?? new Date();
       if (r.tickets.length) data.tickets = r.tickets as unknown as Prisma.InputJsonValue;
-    } else if (r.bookingStatus === "OK") {
+    } else if (r.bookingStatus === "OK" && allowRetry) {
       data.status = ORDER_STATUS.paid;
+    } else if (r.bookingStatus === "OK") {
+      // Worker tự soát chỉ ghi nhận; xuất lại (có thể trừ tiền) để nhân viên bấm "Kiểm tra".
+      data.lastError = "Hãng báo chưa xuất vé. Nhân viên bấm Kiểm tra ở trang đơn hàng để xuất lại.";
     } else {
       data.lastError = `Trạng thái hãng: ${r.bookingStatus ?? "không rõ"}`;
     }
   }
-  await db().flightOrder.update({ where: { id: orderId }, data });
+  // Chỉ ghi khi đơn chưa đổi trạng thái trong lúc hỏi hãng (vd. lượt xuất vé khác vừa xong).
+  const saved = await db().flightOrder.updateMany({ where: { id: orderId, status: order.status }, data: data as Prisma.FlightOrderUpdateManyMutationInput });
+  if (saved.count === 0) return "unchanged";
   if (data.status === ORDER_STATUS.issued) await queueEmail(orderId, "issued");
+  return data.status === ORDER_STATUS.issued ? "issued" : data.status === ORDER_STATUS.paid ? "paid" : "unchanged";
+}
+
+async function queueNotice(orderId: string, key: string, notice: Notice): Promise<void> {
+  try {
+    await enqueueNoticeEmail(db(), orderId, key, notice);
+  } catch (err) {
+    console.error(`[email] không xếp được email ${key} cho đơn ${orderId}: ${describeError(err)}`);
+  }
+}
+
+export function expiredNotice(code: string): Notice {
+  return {
+    subject: `Đơn ${code} đã hết hạn giữ chỗ`,
+    intro: `Chỗ giữ của đơn ${code} đã được hủy vì chưa nhận được thanh toán trước hạn. Bạn chưa bị trừ tiền. Nếu vẫn muốn đi, vui lòng tìm và đặt lại chuyến bay.`,
+  };
+}
+
+export function issueDelayNotice(code: string): Notice {
+  return {
+    subject: `Đơn ${code}: vé đang được xử lý`,
+    intro: `Chúng tôi đã nhận thanh toán đơn ${code} nhưng hãng chưa xác nhận xuất vé. Nhân viên đang xử lý và sẽ gửi vé cho bạn sớm nhất. Nếu không xuất được vé, chúng tôi sẽ liên hệ để hoàn tiền.`,
+  };
 }
 
 /** Xếp email ngoài giao dịch: lỗi ghi hộp thư đi không được làm hỏng bước đặt vé. */
@@ -304,9 +346,13 @@ export async function issueOrder(orderId: string, gate: IssueGate): Promise<stri
       data: { status: definite ? ORDER_STATUS.issueFailed : ORDER_STATUS.issueUnknown, lastError: describeError(err) },
     });
     console.error(`[issue] ${order.code}: ${describeError(err)}`);
+    await queueNotice(orderId, "issue-delay", issueDelayNotice(order.code));
     return definite ? "failed" : "unknown";
   }
 }
+
+/** Quá hạn giữ chỗ bao lâu thì ghi hết hạn dù lệnh hủy trên hãng lỗi. */
+export const EXPIRE_GRACE_MS = 60 * 60_000;
 
 /** Hủy các chỗ giữ sắp hết hạn (trước 15 phút) để không bị hãng phạt hay giữ chỗ ảo. */
 export async function expireHolds(now = new Date(), marginMs = 15 * 60_000): Promise<number> {
@@ -317,7 +363,8 @@ export async function expireHolds(now = new Date(), marginMs = 15 * 60_000): Pro
       // Đơn mẫu tạo bằng lệnh seed giữ nguyên trạng thái để UX/UI xem.
       NOT: { mode: "mock", contactEmail: { contains: "giu-trangthai" } },
     },
-    select: { id: true, code: true },
+    select: { id: true, code: true, holdExpiresAt: true },
+    orderBy: { holdExpiresAt: "asc" },
     take: 50,
   });
   let done = 0;
@@ -327,6 +374,17 @@ export async function expireHolds(now = new Date(), marginMs = 15 * 60_000): Pro
       done++;
     } catch (err) {
       console.error(`[expire-holds] ${o.code}: ${describeError(err)}`);
+      // Hủy trên hãng lỗi mãi: quá hạn giữ 1 giờ thì hãng đã tự nhả chỗ, ghi hết hạn để không thử lại vô hạn.
+      if (o.holdExpiresAt && now.getTime() - o.holdExpiresAt.getTime() > EXPIRE_GRACE_MS) {
+        const r = await db().flightOrder.updateMany({
+          where: { id: o.id, status: ORDER_STATUS.held },
+          data: { status: ORDER_STATUS.expired, lastError: `Quá hạn giữ chỗ, hủy trên hãng lỗi: ${describeError(err)}`.slice(0, 500) },
+        });
+        if (r.count) {
+          await queueNotice(o.id, "expired", expiredNotice(o.code));
+          done++;
+        }
+      }
     }
   }
   return done;
@@ -345,7 +403,15 @@ export const HOLD_QUOTA = { active: 2, perDay: 6 };
 export async function holdQuotaBlocker(email: string, phone: string, now = new Date()): Promise<string | null> {
   const who = { OR: [{ contactEmail: { equals: email, mode: "insensitive" as const } }, { contactPhone: phone }] };
   const [active, today] = await Promise.all([
-    db().flightOrder.count({ where: { ...who, status: { in: [ORDER_STATUS.holdPending, ORDER_STATUS.held] } } }),
+    db().flightOrder.count({
+      where: {
+        AND: [
+          who,
+          // Đơn kẹt ở bước giữ chỗ quá 10 phút đã được báo đối soát, không chặn khách đặt lại.
+          { OR: [{ status: ORDER_STATUS.held }, { status: ORDER_STATUS.holdPending, createdAt: { gte: new Date(now.getTime() - 10 * 60_000) } }] },
+        ],
+      },
+    }),
     db().flightOrder.count({ where: { ...who, createdAt: { gte: new Date(now.getTime() - 86_400_000) } } }),
   ]);
   if (active >= HOLD_QUOTA.active) {

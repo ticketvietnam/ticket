@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { STATUS_LABEL } from "@/lib/booking/orders";
 import { db } from "@/lib/db";
 import type { FlightOffer } from "@/lib/tripota/types";
-import { approveIssue, cancelOrder, confirmManualPayment, refreshOrder, resendEmail } from "../actions";
+import { approveIssue, cancelOrder, closeStuckOrder, confirmManualPayment, refreshOrder, resendEmail } from "../actions";
 
 export const metadata: Metadata = { title: "Đơn vé máy bay", robots: { index: false } };
 
@@ -119,6 +119,14 @@ async function OrderList() {
                   <form action={refreshOrder} className="inline">
                     <input type="hidden" name="id" value={o.id} />
                     <button className="underline">Kiểm tra</button>
+                  </form>
+                )}
+                {o.status === "HOLD_PENDING" && (
+                  <form action={closeStuckOrder} className="inline">
+                    <input type="hidden" name="id" value={o.id} />
+                    <button className="underline" title="Sau khi đã kiểm tra trên Tripota: không có chỗ giữ, hoặc đã hủy tay">
+                      Đã kiểm tra, đóng đơn
+                    </button>
                   </form>
                 )}
                 {o.status === "HELD" && (

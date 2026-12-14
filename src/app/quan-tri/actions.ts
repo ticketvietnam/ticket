@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentAdmin, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { requeueEmail } from "@/lib/email/outbox";
-import { cancelHold, createPayment, markPaid, refreshHold } from "@/lib/booking/orders";
+import { cancelHold, closeStuckHold, createPayment, markPaid, refreshHold } from "@/lib/booking/orders";
 import { SETTINGS } from "@/lib/settings";
 import { BUSINESS_FIELDS, businessKey } from "@/lib/site/business";
 import { db } from "@/lib/db";
@@ -88,6 +88,14 @@ export async function refreshOrder(form: FormData): Promise<void> {
       data: { lastError: `Kiểm tra lỗi: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500) },
     });
   }
+  revalidatePath("/quan-tri/don-hang");
+}
+
+/** Đóng đơn kẹt ở bước giữ chỗ sau khi nhân viên đã kiểm tra trên Tripota (không có chỗ, hoặc đã hủy tay). */
+export async function closeStuckOrder(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (await closeStuckHold(id, admin.email)) await audit({ actor: admin.email, action: "order.close_stuck", target: id });
   revalidatePath("/quan-tri/don-hang");
 }
 
