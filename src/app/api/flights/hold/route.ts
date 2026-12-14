@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   }
   const { offerId, contact, passengers } = parsed.data;
 
-  let entry = getOffer(offerId);
+  let entry = await getOffer(offerId);
   if (!entry) return Response.json({ error: "Kết quả tìm đã cũ, vui lòng tìm lại." }, { status: 410 });
   try {
     if (entry.checkedTotal === undefined) entry = await checkOffer(offerId);
