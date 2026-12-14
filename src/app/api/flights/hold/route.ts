@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { currentAdmin } from "@/lib/auth";
-import { createHold } from "@/lib/booking/orders";
+import { createHold, holdQuotaBlocker } from "@/lib/booking/orders";
 import { checkPassengers, holdInput } from "@/lib/booking/passengers";
 import { flagOn } from "@/lib/flag-store";
 import { FLAGS } from "@/lib/flags";
@@ -53,6 +53,10 @@ export async function POST(request: Request) {
   if (problems.length) return Response.json({ error: problems.join(" ") }, { status: 400 });
 
   const isInternal = (await currentAdmin()) !== null;
+  if (!isInternal) {
+    const blocked = await holdQuotaBlocker(contact.email, contact.phone);
+    if (blocked) return Response.json({ error: blocked }, { status: 429 });
+  }
   const result = await createHold(entry, contact, passengers, isInternal);
   if (!result.ok) {
     return Response.json({ error: result.error, code: result.code, token: result.token }, { status: 502 });

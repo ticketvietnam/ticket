@@ -14,6 +14,8 @@ import { DUMMY_HASH, verifyPassword } from "@/lib/password";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
 const loginLimit = createRateLimiter(5, 60_000);
+// Chống dò mật khẩu một tài khoản từ nhiều IP: 10 lần sai / 15 phút mỗi email.
+const emailLimit = createRateLimiter(10, 15 * 60_000);
 
 export type LoginState = { error?: string; email?: string };
 
@@ -23,6 +25,9 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   }
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
+  if (email && !emailLimit(email)) {
+    return { error: "Tài khoản tạm khóa đăng nhập 15 phút do thử sai nhiều lần.", email };
+  }
   const user = email ? await db().adminUser.findUnique({ where: { email } }) : null;
   const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) return { error: "Email hoặc mật khẩu không đúng.", email };
