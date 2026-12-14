@@ -43,3 +43,30 @@ export function normalizeSearch(response: SearchResponse): FlightOffer[] {
   }
   return offers.sort((a, b) => a.priceAdt - b.priceAdt);
 }
+
+export type OfferSecret = { system: string; flightValues: string[]; validatingCarrier: string | null };
+
+/**
+ * flightValue của từng lựa chọn, khóa giống id của normalizeSearch.
+ * Chỉ giữ phía server để gọi select/book; không bao giờ gửi cho trình duyệt.
+ */
+export function offerSecrets(response: SearchResponse): Map<string, OfferSecret> {
+  const out = new Map<string, OfferSecret>();
+  for (const block of response) {
+    if (block.status === false) continue;
+    const system = block.system ?? "?";
+    for (const fare of block.fareDatas ?? []) {
+      for (const option of fare.options) {
+        out.set(`${system}:${fare.fareDataId}:${option.optionId}`, {
+          system,
+          flightValues: option.flights.map((f) => f.flightValue),
+          // GDS (1A, 1B, 1G) cần hãng tính giá; lấy hãng bán của chặng đầu.
+          validatingCarrier: /^1[ABG]$/.test(system)
+            ? (option.flights[0]?.segments[0]?.marketingCarrier ?? null)
+            : null,
+        });
+      }
+    }
+  }
+  return out;
+}

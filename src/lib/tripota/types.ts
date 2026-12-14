@@ -119,3 +119,87 @@ export type FlightOffer = {
     minSeatAvl: number;
   }[];
 };
+
+// ---- Giữ chỗ ----
+
+const errorShape = z.looseObject({ id: z.string().nullish(), message: z.string().nullish() }).nullish();
+
+export const selectResponse = z.looseObject({
+  system: z.string().nullish(),
+  status: z.boolean().nullish(),
+  error: errorShape,
+  totalPrice: z.number().nullish(),
+  fareDatas: z.array(z.looseObject({ isDomestic: z.boolean().nullish(), totalPrice: z.number().nullish() })).nullish(),
+});
+export type SelectResponse = z.infer<typeof selectResponse>;
+
+export const bookResponse = z.looseObject({
+  system: z.string().nullish(),
+  status: z.boolean().nullish(),
+  error: errorShape,
+  bookingCode: z.string().nullish(),
+  totalAmount: z.number().nullish(),
+  expirationDate: z.string().nullish(),
+  timePurchase: z.string().nullish(),
+});
+export type BookResponse = z.infer<typeof bookResponse>;
+
+export const retrieveResponse = z.looseObject({
+  system: z.string().nullish(),
+  status: z.boolean().nullish(),
+  error: errorShape,
+  bookingCode: z.string().nullish(),
+  /** OK | TICKETED | CANCELED | PENDINGISSUE */
+  bookingStatus: z.string().nullish(),
+  totalAmount: z.number().nullish(),
+  expirationDate: z.string().nullish(),
+});
+export type RetrieveResponse = z.infer<typeof retrieveResponse>;
+
+export const cancelResponse = z.looseObject({
+  system: z.string().nullish(),
+  status: z.boolean().nullish(),
+  error: errorShape,
+});
+
+export type TripotaContact = {
+  name: string;
+  phone: string;
+  email: string;
+  title?: string;
+  country?: string;
+  receiveEmail: boolean;
+  language?: string;
+};
+
+export type TripotaPassenger = {
+  index: number;
+  type: "ADT" | "CHD" | "INF";
+  title: string;
+  surname: string;
+  givenName: string;
+  gender: boolean;
+  dateOfBirth?: string;
+  parentId?: number;
+  phone?: string;
+  email?: string;
+  document?: {
+    type: "P";
+    number: string;
+    national: string;
+    issueCountry: string;
+    expiryDate: string;
+    surName: string;
+    givenName: string;
+    dateOfBirth?: string;
+    gender: boolean;
+  };
+};
+
+export type BookRequest = {
+  system: string;
+  flightValues: string[];
+  contact: TripotaContact;
+  guestContact?: TripotaContact;
+  passengers: TripotaPassenger[];
+};

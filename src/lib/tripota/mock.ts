@@ -64,3 +64,19 @@ export function mockSearch(system: string, input: SearchInput): SearchResponse {
   });
   return [{ system, status: true, error: null, fareDatas }];
 }
+
+// ---- Giữ chỗ mẫu ----
+
+const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function mockBookingCode(): string {
+  let s = "";
+  for (let i = 0; i < 6; i++) s += LETTERS[Math.floor(Math.random() * LETTERS.length)];
+  return s;
+}
+
+/** Giữ chỗ mẫu: hạn giữ 3 giờ, định dạng ISO không múi giờ như Tripota trả thật. */
+export function mockHold(totalAmount: number, now = new Date()) {
+  const expires = new Date(now.getTime() + 3 * 3_600_000 + 7 * 3_600_000).toISOString().slice(0, 19);
+  return { status: true, bookingCode: mockBookingCode(), totalAmount, expirationDate: expires, timePurchase: expires };
+}
