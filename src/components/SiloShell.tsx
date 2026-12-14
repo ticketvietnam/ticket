@@ -12,6 +12,9 @@ export function SiloShell({ slug, children }: { slug: Silo["slug"]; children: Re
           <Link href={`/${silo.slug}`} className="font-semibold">
             ticketvietnam <span className="text-brand">· {silo.name}</span>
           </Link>
+          <Link href="/tra-cuu-don" className="text-sm text-muted hover:text-brand">
+            Tra cứu đơn
+          </Link>
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>

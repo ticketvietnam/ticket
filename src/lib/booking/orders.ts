@@ -28,6 +28,7 @@ export const ORDER_STATUS = {
   issueFailed: "ISSUE_FAILED",
   issueUnknown: "ISSUE_UNKNOWN",
   refundNeeded: "REFUND_NEEDED",
+  refunded: "REFUNDED",
 } as const;
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -42,6 +43,7 @@ export const STATUS_LABEL: Record<string, string> = {
   ISSUE_FAILED: "Xuất vé lỗi, nhân viên đang xử lý",
   ISSUE_UNKNOWN: "Đang xác minh xuất vé",
   REFUND_NEEDED: "Đã nhận tiền nhưng chỗ đã hủy, chờ hoàn tiền",
+  REFUNDED: "Đã hoàn tiền",
 };
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

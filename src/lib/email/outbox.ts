@@ -1,7 +1,7 @@
 import { appUrl } from "@/lib/app-url";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { renderOrderEmail, type EmailKind } from "./templates";
+import { renderNoticeEmail, renderOrderEmail, type EmailKind, type Notice } from "./templates";
 
 type Tx = Prisma.TransactionClient | PrismaClient;
 
@@ -11,15 +11,31 @@ const MAX_ATTEMPTS = 5;
  * Xếp email của một bước đơn vào hộp thư đi. Mỗi (đơn, loại) chỉ một email,
  * nên gọi lặp (IPN gửi lại, worker chạy lại) không gửi trùng.
  */
+export function orderLink(order: { code: string; accessToken: string | null }): string | null {
+  return order.accessToken ? `${appUrl()}/ve-may-bay/don/${order.code}?t=${encodeURIComponent(order.accessToken)}` : null;
+}
+
 export async function enqueueOrderEmail(tx: Tx, orderId: string, kind: EmailKind): Promise<void> {
   const order = await tx.flightOrder.findUnique({ where: { id: orderId } });
   if (!order) return;
-  const link = order.accessToken
-    ? `${appUrl()}/ve-may-bay/don/${order.code}?t=${encodeURIComponent(order.accessToken)}`
-    : null;
+  const link = orderLink(order);
   const mail = renderOrderEmail(kind, order, link);
   await tx.emailOutbox.createMany({
     data: [{ orderId, kind, to: order.contactEmail, ...mail }],
+    skipDuplicates: true,
+  });
+}
+
+/**
+ * Xếp email thông báo. key là loại email duy nhất trong đơn, ví dụ "req:<id>:quoted",
+ * để mỗi bước của một yêu cầu chỉ gửi một lần.
+ */
+export async function enqueueNoticeEmail(tx: Tx, orderId: string, key: string, notice: Notice): Promise<void> {
+  const order = await tx.flightOrder.findUnique({ where: { id: orderId } });
+  if (!order) return;
+  const mail = renderNoticeEmail(order, notice, orderLink(order));
+  await tx.emailOutbox.createMany({
+    data: [{ orderId, kind: key, to: order.contactEmail, ...mail }],
     skipDuplicates: true,
   });
 }
