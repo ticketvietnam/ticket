@@ -45,6 +45,7 @@ async function AdminPanel() {
         <Link href="/quan-tri/doi-soat" className="mr-4 underline">Đối soát</Link>
         <Link href="/quan-tri/hop-thu" className="mr-4 underline">Hộp thư</Link>
         <Link href="/quan-tri/du-lieu-mau" className="mr-4 underline">Dữ liệu mẫu</Link>
+        <Link href="/quan-tri/doanh-nghiep" className="mr-4 underline">Doanh nghiệp</Link>
         <form action={logout}>
           <button className="underline">Đăng xuất</button>
         </form>

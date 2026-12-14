@@ -176,3 +176,9 @@ Trong GitHub → Settings → Secrets and variables → Actions:
 - Trang đơn: khách tự hủy chỗ đang giữ; đơn đã xuất vé gửi yêu cầu hoàn vé, đổi chuyến, sửa thông tin hoặc yêu cầu khác; đồng ý/hủy báo phí (hiệu lực 24 giờ).
 - `/quan-tri/yeu-cau`: nhân viên báo phí (hoàn: hãng hoàn − phí hãng − phí DV; đổi: chênh lệch + phí hãng + phí DV), từ chối có lý do, hoàn tất đổi/sửa; chủ ghi nhận hoàn tiền (không vượt tổng đã thu, khóa dòng đơn khi ghi), thử xuất lại hoặc chuyển đơn xuất vé lỗi sang hoàn tiền.
 - Bước làm với hãng (hoàn/đổi trên Tripota hoặc cổng hãng) vẫn làm tay; hệ thống giữ trạng thái, số tiền, email cho khách và cảnh báo Telegram.
+
+## Tên miền tạm và trang pháp lý
+
+- Mặc định mọi trang gửi `X-Robots-Tag: noindex` (qua `src/proxy.ts`) và `robots.txt` chặn toàn bộ. Chỉ đặt `SITE_INDEXABLE=true` trên tên miền chính thức; khi đó các trang riêng tư (`/quan-tri`, `/api`, trang đơn) vẫn noindex.
+- Trang pháp lý: `/dieu-khoan-su-dung`, `/chinh-sach-bao-mat`, `/chinh-sach-doi-hoan-ve`, `/chinh-sach-thanh-toan`, `/giai-quyet-khieu-nai`, `/thong-tin-doanh-nghiep`, liên kết ở chân mọi trang. Nội dung là bản nháp, cần luật sư rà soát trước khi chạy thật.
+- Thông tin doanh nghiệp (tên, MST, địa chỉ, hotline, link thông báo Bộ Công Thương) do chủ sửa ở `/quan-tri/doanh-nghiep`; trường trống hiện "Đang cập nhật".

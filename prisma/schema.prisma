@@ -221,3 +221,15 @@ model Refund {
   @@index([orderId])
   @@index([createdAt])
 }
+
+/// Lựa chọn chuyến bay đã trả cho khách (kèm flightValue bí mật), giữ phía server để kiểm giá và giữ chỗ.
+/// Lưu trong DB để không mất khi triển khai lại hay khởi động lại app. Worker xóa bản hết hạn.
+model FlightOfferCache {
+  id        String   @id
+  /// StoredOffer: offer, input, mode, system, flightValues, checkedTotal...
+  data      Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
