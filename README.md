@@ -29,6 +29,15 @@ Không có `TRIPOTA_*` (hoặc `TRIPOTA_MODE=mock`) thì tìm chuyến dùng d�
 
 Kiểm tra trước khi mở pull request: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
 
+Test tích hợp luồng tiền với PostgreSQL thật (CI chạy tự động với service postgres):
+
+```bash
+createdb -h localhost -U tvn tvn_test
+export TEST_DATABASE_URL=postgresql://tvn:tvn@localhost:5432/tvn_test
+DATABASE_URL=$TEST_DATABASE_URL pnpm db:deploy
+pnpm test:db     # xóa trắng mọi bảng của tvn_test trước mỗi test; từ chối DB không có chữ "test"
+```
+
 ## Quy tắc an toàn với Tripota
 
 - Không bao giờ gọi `book` với `autoIssue=true`. Chỉ `issueticket` mới trừ tiền, và chỉ gọi sau khi thanh toán đã được xác nhận qua IPN, khi công tắc `tripota.issue` đang bật.

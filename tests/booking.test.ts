@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ageOn, checkPassengers, toTicketName, toTripotaPassengers, type PassengerInput } from "@/lib/booking/passengers";
 import { TripotaClient, parseTripotaTime } from "@/lib/tripota/client";
 import { _resetTripotaForTests, checkOffer, getOffer, holdOffer, searchFlights } from "@/lib/tripota";
@@ -98,7 +98,7 @@ describe("giữ chỗ", () => {
 
 describe("lựa chọn giữ phía server", () => {
   const input = searchInput.parse({ from: "HAN", to: "SGN", departDate: "2027-01-10" });
-  afterEach(() => _resetTripotaForTests());
+  beforeEach(() => _resetTripotaForTests());
 
   it("lấy flightValue theo từng lựa chọn, hãng tính giá cho 1A", () => {
     const s = offerSecrets(mockSearch("1A", input));
@@ -111,7 +111,7 @@ describe("lựa chọn giữ phía server", () => {
     expect(JSON.stringify(res)).not.toContain("flightValue");
     const id = res.offers[0].id;
     expect(id).not.toContain(":");
-    expect(getOffer(id)?.flightValues).toEqual(["mock"]);
+    expect((await getOffer(id))?.flightValues).toEqual(["mock"]);
     const entry = await checkOffer(id);
     const hold = await holdOffer(entry, {
       contact: { name: "A", phone: "0900000000", email: "a@b.vn", receiveEmail: false },
