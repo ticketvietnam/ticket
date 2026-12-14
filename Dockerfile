@@ -13,6 +13,9 @@ COPY prisma ./prisma
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
+# Địa chỉ công khai dùng cho thẻ chia sẻ (og:image, canonical). Đổi khi chuyển sang ticketvietnam.vn.
+ARG SITE_URL=https://ticket.vivagotravel.com
+ENV SITE_URL=$SITE_URL
 COPY . .
 RUN pnpm build
 
