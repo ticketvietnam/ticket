@@ -183,3 +183,9 @@ Trong GitHub → Settings → Secrets and variables → Actions:
 - Worker `issue-invoices` (5 phút/lần) lập hóa đơn cho đơn đã xuất vé quá thời gian chờ (mặc định 60 phút). Đơn mẫu lập bằng bản thử (số `THU-...`); đơn thật cần công tắc `invoice.issue` + `INVOICE_PROVIDER`.
 - `/quan-tri/hoa-don`: kế toán chọn ghi doanh thu "chỉ phí dịch vụ" (mặc định, phí 0 = không lập) hay "toàn bộ tiền vé", thuế suất, thời gian chờ. Đơn hoàn tiền sau khi lập được đánh dấu cần lập hóa đơn điều chỉnh.
 - Chưa có adapter nhà cung cấp thật (MISA meInvoice, Viettel S-Invoice, VNPT, EasyInvoice...): thêm một `InvoiceProvider` trong `src/lib/invoice/provider.ts` khi đã chọn.
+
+## Tên miền tạm và trang pháp lý
+
+- Mặc định mọi trang gửi `X-Robots-Tag: noindex` (qua `src/proxy.ts`) và `robots.txt` chặn toàn bộ. Chỉ đặt `SITE_INDEXABLE=true` trên tên miền chính thức; khi đó các trang riêng tư (`/quan-tri`, `/api`, trang đơn) vẫn noindex.
+- Trang pháp lý: `/dieu-khoan-su-dung`, `/chinh-sach-bao-mat`, `/chinh-sach-doi-hoan-ve`, `/chinh-sach-thanh-toan`, `/giai-quyet-khieu-nai`, `/thong-tin-doanh-nghiep`, liên kết ở chân mọi trang. Nội dung là bản nháp, cần luật sư rà soát trước khi chạy thật.
+- Thông tin doanh nghiệp (tên, MST, địa chỉ, hotline, link thông báo Bộ Công Thương) do chủ sửa ở `/quan-tri/doanh-nghiep`; trường trống hiện "Đang cập nhật".

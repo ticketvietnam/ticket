@@ -7,6 +7,7 @@ import { endSession, requireAdmin, startSession } from "@/lib/auth";
 import { requeueEmail } from "@/lib/email/outbox";
 import { cancelHold, createPayment, markPaid, refreshHold } from "@/lib/booking/orders";
 import { SETTINGS } from "@/lib/settings";
+import { BUSINESS_FIELDS, businessKey } from "@/lib/site/business";
 import { db } from "@/lib/db";
 import { FLAG_INFO, isFlagKey } from "@/lib/flags";
 import { DUMMY_HASH, verifyPassword } from "@/lib/password";
@@ -130,4 +131,21 @@ export async function saveSettings(form: FormData): Promise<void> {
   }
   console.info(`[admin] ${admin.email} cập nhật hạn mức xuất vé`);
   revalidatePath("/quan-tri");
+}
+
+/** Chủ doanh nghiệp cập nhật thông tin công khai trên các trang pháp lý. */
+export async function saveBusinessInfo(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  if (admin.role !== "owner") return;
+  for (const f of BUSINESS_FIELDS) {
+    const key = businessKey(f.name);
+    const value = String(form.get(key) ?? "").trim().slice(0, 300);
+    await db().appSetting.upsert({
+      where: { key },
+      create: { key, value, updatedBy: admin.email },
+      update: { value, updatedBy: admin.email },
+    });
+  }
+  console.info(`[admin] ${admin.email} cập nhật thông tin doanh nghiệp`);
+  revalidatePath("/quan-tri/doanh-nghiep");
 }
