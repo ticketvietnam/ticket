@@ -3,6 +3,8 @@
  * ở trạng thái tắt, thử bằng tài khoản nội bộ rồi mới bật trong trang quản trị.
  */
 export const FLAGS = {
+  /** Mở tìm chuyến bay cho khách (gọi Tripota search, không mất tiền). */
+  flightSearch: "flight.search",
   /** Gọi Tripota book với autoIssue=false (giữ chỗ, không mất tiền). */
   tripotaBook: "tripota.book",
   /** Gọi Tripota issueticket (trừ tiền thật). Chỉ chủ doanh nghiệp được bật. */
@@ -29,3 +31,13 @@ export async function isEnabled(
   const row = await read(key);
   return row?.enabled ?? false;
 }
+
+/** Mô tả hiển thị trong trang quản trị. ownerOnly: chỉ tài khoản owner được bật/tắt. */
+export const FLAG_INFO: Record<FlagKey, { label: string; ownerOnly: boolean }> = {
+  "flight.search": { label: "Mở tìm chuyến bay cho khách", ownerOnly: false },
+  "tripota.book": { label: "Giữ chỗ Tripota (autoIssue=false, không mất tiền)", ownerOnly: false },
+  "tripota.issue": { label: "Xuất vé Tripota (TRỪ TIỀN THẬT)", ownerOnly: true },
+  "payment.live": { label: "Nhận thanh toán thật", ownerOnly: true },
+  "module.du-thuyen": { label: "Mở phân hệ du thuyền", ownerOnly: false },
+  "module.tham-quan": { label: "Mở phân hệ tham quan", ownerOnly: false },
+};
