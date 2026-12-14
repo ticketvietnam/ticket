@@ -58,7 +58,7 @@ Mỗi lần gộp vào `main`: kiểm tra → build hai image gắn nhãn mã co
 4. **Scheduled Tasks** của Plesk: chạy `/opt/ticketvietnam/backup.sh` lúc 02:00 hằng ngày.
 5. Lưu ý: mỗi lần bấm *Apply* trong tường lửa Plesk, quy tắc mạng của Docker bị xóa. Sau đó phải khởi động lại Docker (Tools & Settings → Services).
 
-### Bật triển khai tự động
+### Bật triển khai tự động (đã bật từ 14/12/2026)
 
 Trong GitHub → Settings → Secrets and variables → Actions:
 
