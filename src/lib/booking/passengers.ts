@@ -51,6 +51,10 @@ export const holdInput = z.object({
   offerId: z.string().min(8).max(40),
   contact: contactInput,
   passengers: z.array(passengerInput).min(1).max(13),
+  /** Tổng tiền khách đã thấy và đồng ý; khác giá hãng vừa kiểm thì phải đồng ý lại. */
+  acceptedTotal: z.number().int().positive(),
+  /** Khách tích "đã đọc điều kiện vé và điều khoản". */
+  acceptTerms: z.literal(true, { error: "Vui lòng đồng ý điều kiện vé và điều khoản" }),
 });
 export type HoldInput = z.infer<typeof holdInput>;
 
@@ -70,6 +74,8 @@ export function checkPassengers(
   expected: { adt: number; chd: number; inf: number },
   departDate: string,
   needPassport: boolean,
+  /** Ngày bay cuối (chiều về); hộ chiếu phải còn hạn tới ngày này. */
+  lastDate: string = departDate,
 ): string[] {
   const errors: string[] = [];
   const count = (t: string) => list.filter((p) => p.type === t).length;
@@ -87,7 +93,7 @@ export function checkPassengers(
       if (p.type === "INF" && age >= 2) errors.push(`${label}: em bé dưới 2 tuổi.`);
     }
     if (needPassport && !p.passport) errors.push(`${label}: chuyến quốc tế cần hộ chiếu.`);
-    if (p.passport && p.passport.expiryDate <= departDate) errors.push(`${label}: hộ chiếu hết hạn trước ngày bay.`);
+    if (p.passport && p.passport.expiryDate <= lastDate) errors.push(`${label}: hộ chiếu hết hạn trước ngày bay.`);
   });
   return errors;
 }

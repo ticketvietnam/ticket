@@ -88,6 +88,7 @@ export async function createHold(
       isInternal,
       accessHash: hashAccess(token),
       accessToken: token,
+      termsAcceptedAt: new Date(),
     },
   });
 
