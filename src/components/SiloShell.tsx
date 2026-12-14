@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { LegalLinks } from "@/components/site/LegalLinks";
+import { Suspense } from "react";
+import { Logo } from "@/components/site/Logo";
+import { HotlineLink, SiteFooter } from "@/components/site/SiteFooter";
 import { otherSilos, SILOS, type Silo } from "@/lib/silos";
 
 /** Khung chung của một phân hệ: đầu trang riêng, nội dung, dải liên kết nhỏ ở cuối trang. */
@@ -7,14 +9,19 @@ export function SiloShell({ slug, children }: { slug: Silo["slug"]; children: Re
   const silo = SILOS.find((s) => s.slug === slug)!;
   return (
     <>
-      <header className="border-b border-black/10">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href={`/${silo.slug}`} className="font-semibold">
-            ticketvietnam <span className="text-brand">· {silo.name}</span>
+      <header className="sticky top-0 z-30 border-b border-black/10 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+          <Link href={`/${silo.slug}`} aria-label={`ticketvietnam ${silo.name}`}>
+            <Logo suffix={silo.name} />
           </Link>
-          <Link href="/tra-cuu-don" className="text-sm text-muted hover:text-brand">
-            Tra cứu đơn
-          </Link>
+          <nav className="flex items-center gap-4">
+            <Suspense>
+              <HotlineLink />
+            </Suspense>
+            <Link href="/tra-cuu-don" className="text-sm text-muted hover:text-brand">
+              Tra cứu đơn
+            </Link>
+          </nav>
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
@@ -25,8 +32,8 @@ export function SiloShell({ slug, children }: { slug: Silo["slug"]; children: Re
 
 export function SiloFooter({ current }: { current: Silo["slug"] }) {
   return (
-    <footer className="border-t border-black/10">
-      <nav aria-label="Phân hệ khác" className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-4 py-4 text-sm text-muted">
+    <SiteFooter>
+      <nav aria-label="Phân hệ khác" className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-4 pt-4 text-sm text-muted">
         <span>Xem thêm:</span>
         {otherSilos(current).map((s) => (
           <Link key={s.slug} href={`/${s.slug}`} className="hover:text-brand">
@@ -34,7 +41,6 @@ export function SiloFooter({ current }: { current: Silo["slug"] }) {
           </Link>
         ))}
       </nav>
-      <LegalLinks />
-    </footer>
+    </SiteFooter>
   );
 }

@@ -207,7 +207,7 @@ export function FlightSearch() {
             aria-label="Đổi chiều điểm đi và điểm đến"
             title="Đổi chiều"
             onClick={() => setForm((f) => ({ ...f, from: f.to, to: f.from }))}
-            className="h-10 justify-self-center rounded-full border border-black/15 px-3 hover:bg-black/5"
+            className="-my-3 h-9 w-9 justify-self-end rounded-full border border-black/15 bg-white hover:bg-black/5 sm:my-0 sm:h-10 sm:w-10 sm:justify-self-center"
           >
             ⇄
           </button>
