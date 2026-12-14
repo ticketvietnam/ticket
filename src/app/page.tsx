@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { LegalLinks } from "@/components/site/LegalLinks";
 import { SILOS } from "@/lib/silos";
 
 export default function Home() {
   return (
+    <>
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-12">
       <h1 className="text-3xl font-semibold">ticketvietnam</h1>
       <p className="mt-2 text-muted">Chọn loại vé bạn cần.</p>
@@ -17,5 +19,9 @@ export default function Home() {
         ))}
       </ul>
     </main>
+    <footer className="border-t border-black/10 pt-4">
+      <LegalLinks />
+    </footer>
+    </>
   );
 }

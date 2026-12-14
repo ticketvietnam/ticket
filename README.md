@@ -160,3 +160,9 @@ Trong GitHub → Settings → Secrets and variables → Actions:
 | Secret | `DEPLOY_SSH_KEY` | khóa riêng SSH của user `deploy` |
 | Secret | `DEPLOY_KNOWN_HOSTS` | kết quả `ssh-keyscan 178.128.57.164` |
 | Variable | `DEPLOY_ENABLED` | `true` |
+
+## Tên miền tạm và trang pháp lý
+
+- Mặc định mọi trang gửi `X-Robots-Tag: noindex` (qua `src/proxy.ts`) và `robots.txt` chặn toàn bộ. Chỉ đặt `SITE_INDEXABLE=true` trên tên miền chính thức; khi đó các trang riêng tư (`/quan-tri`, `/api`, trang đơn) vẫn noindex.
+- Trang pháp lý: `/dieu-khoan-su-dung`, `/chinh-sach-bao-mat`, `/chinh-sach-doi-hoan-ve`, `/chinh-sach-thanh-toan`, `/giai-quyet-khieu-nai`, `/thong-tin-doanh-nghiep`, liên kết ở chân mọi trang. Nội dung là bản nháp, cần luật sư rà soát trước khi chạy thật.
+- Thông tin doanh nghiệp (tên, MST, địa chỉ, hotline, link thông báo Bộ Công Thương) do chủ sửa ở `/quan-tri/doanh-nghiep`; trường trống hiện "Đang cập nhật".
