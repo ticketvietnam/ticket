@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { assertDateWindow, describeError, parseTripotaTime, TripotaClient, TripotaError } from "./client";
 import { randomBytes } from "node:crypto";
-import { mockHold, mockSearch } from "./mock";
+import { isDomesticRoute, MOCK_PRICE_CHANGE, mockHold, mockIssue, mockSearch, type MockScenario } from "./mock";
 import { normalizeSearch, offerSecrets, type OfferSecret } from "./normalize";
 import { SYSTEMS, type BookRequest, type FlightOffer, type SearchInput, type Ticket } from "./types";
 
@@ -143,8 +143,9 @@ export async function checkOffer(id: string): Promise<StoredOffer> {
   const entry = getOffer(id);
   if (!entry) throw new TripotaError("Kết quả tìm đã cũ, vui lòng tìm lại.", "OFFER_EXPIRED", null);
   if (entry.mode === "mock") {
-    entry.checkedTotal = entry.offer.totalPrice;
-    entry.isDomestic = true;
+    const changed = entry.flightValues.includes("mock:doi-gia");
+    entry.checkedTotal = entry.offer.totalPrice + (changed ? MOCK_PRICE_CHANGE : 0);
+    entry.isDomestic = isDomesticRoute(entry.input.from, entry.input.to);
     return entry;
   }
   const res = await getClient().select(entry.system, entry.flightValues, entry.validatingCarrier);
@@ -159,9 +160,10 @@ export type HoldResult = { bookingCode: string; totalAmount: number; expiresAt: 
 export async function holdOffer(
   entry: StoredOffer,
   req: Omit<BookRequest, "system" | "flightValues">,
+  scenario: MockScenario | null = null,
 ): Promise<HoldResult> {
   if (entry.mode === "mock") {
-    const r = mockHold(entry.checkedTotal ?? entry.offer.totalPrice);
+    const r = mockHold(entry.checkedTotal ?? entry.offer.totalPrice, new Date(), scenario);
     return { bookingCode: r.bookingCode, totalAmount: r.totalAmount, expiresAt: parseTripotaTime(r.expirationDate) };
   }
   const r = await getClient().hold({ ...req, system: entry.system, flightValues: entry.flightValues });
@@ -172,8 +174,12 @@ export async function holdOffer(
   };
 }
 
-export async function retrieveBooking(mode: string, system: string, bookingCode: string) {
-  if (mode === "mock") return { bookingStatus: "OK", expiresAt: null as Date | null, tickets: [] as Ticket[] };
+export async function retrieveBooking(mode: string, system: string, bookingCode: string, scenario: MockScenario | null = null) {
+  if (mode === "mock") {
+    // Kịch bản "xuất vé chưa rõ": hãng thực ra đã xuất, để thử nút Kiểm tra.
+    if (scenario === "xuatve-chuaro") return { bookingStatus: "TICKETED", expiresAt: null as Date | null, tickets: mockIssue(null) as Ticket[] };
+    return { bookingStatus: "OK", expiresAt: null as Date | null, tickets: [] as Ticket[] };
+  }
   const r = await getClient().retrieve(system, bookingCode);
   return {
     bookingStatus: r.bookingStatus ?? null,
@@ -183,10 +189,14 @@ export async function retrieveBooking(mode: string, system: string, bookingCode:
 }
 
 /** Xuất vé (trừ tiền). Chỉ gọi qua issueOrder(). */
-export async function issueBooking(mode: string, system: string, bookingCode: string): Promise<Ticket[]> {
-  if (mode === "mock") {
-    return [{ ticketNumber: `978${Date.now().toString().slice(-10)}`, ticketType: "TKT", ticketStatus: "OPEN" }];
-  }
+export async function issueBooking(
+  mode: string,
+  system: string,
+  bookingCode: string,
+  scenario: MockScenario | null = null,
+  passengers?: { surname?: string; givenName?: string }[],
+): Promise<Ticket[]> {
+  if (mode === "mock") return mockIssue(scenario, passengers) as Ticket[];
   const r = await getClient().issueTicket(system, bookingCode);
   return (r.tickets ?? []) as Ticket[];
 }

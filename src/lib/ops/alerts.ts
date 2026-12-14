@@ -30,10 +30,15 @@ export async function raiseAlert(key: string, message: string): Promise<void> {
 
 /** Worker: tìm đơn bất thường, xếp cảnh báo mới và gửi các cảnh báo đang chờ. */
 export async function checkAndAlert(notify: Notifier | null = telegramNotifier(), now = new Date()): Promise<number> {
+  await queueAnomalyAlerts(now);
+  return sendPendingAlerts(notify);
+}
+
+/** Xếp cảnh báo cho mọi đơn bất thường (mỗi đơn, loại một lần), chưa gửi. */
+export async function queueAnomalyAlerts(now = new Date()): Promise<void> {
   for (const a of await loadAnomalies(now)) {
     await raiseAlert(`${a.orderId}:${a.type}`, `⚠️ ${ANOMALY_LABEL[a.type]}: đơn ${a.code}${a.detail ? `\n${a.detail}` : ""}`);
   }
-  return sendPendingAlerts(notify);
 }
 
 export async function sendPendingAlerts(notify: Notifier | null): Promise<number> {

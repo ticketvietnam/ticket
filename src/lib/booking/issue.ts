@@ -14,6 +14,7 @@ export async function currentIssueGate(): Promise<IssueGate> {
         status: { in: [ORDER_STATUS.issued, ORDER_STATUS.issuing, ORDER_STATUS.issueUnknown] },
         issuedAt: { gte: startOfTodayVN() },
         issueApprovedBy: null,
+        mode: { not: "mock" },
       },
     }),
   ]);

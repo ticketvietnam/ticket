@@ -10,7 +10,9 @@ describe("chuẩn hoá kết quả tìm chuyến", () => {
   const offers = normalizeSearch(mockSearch("VJ", input));
 
   it("bỏ lựa chọn hết chỗ", () => {
-    expect(offers).toHaveLength(3);
+    const raw = mockSearch("VJ", input)[0].fareDatas!;
+    const soldOut = raw.filter((f) => f.options[0].flights.some((fl) => fl.segments.some((sg) => sg.seatAvl <= 0))).length;
+    expect(offers).toHaveLength(raw.length - soldOut);
     expect(offers.every((o) => o.journeys.every((j) => j.minSeatAvl > 0))).toBe(true);
   });
 
@@ -77,7 +79,7 @@ describe("client Tripota", () => {
       .mockResolvedValueOnce(json(200, mockSearch("VJ", input)));
     const log = vi.fn();
     const res = await makeClient(fetchFn, log).search("VJ", input);
-    expect(res[0].fareDatas).toHaveLength(4);
+    expect(res[0].fareDatas).toEqual(mockSearch("VJ", input)[0].fareDatas);
     const [, init] = fetchFn.mock.calls[1];
     expect((init!.headers as Record<string, string>).authorization).toBe("Bearer tok-1");
     expect(JSON.parse(init!.body as string)).toMatchObject({ system: "VJ", flights: [{ leg: 1, startPoint: "HAN" }] });
