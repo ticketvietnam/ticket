@@ -101,7 +101,7 @@ async function OrderList() {
               <td className="text-xs">
                 {o.emails.map((e) => (
                   <div key={e.id} title={e.lastError ?? (e.sentAt ? fmt.format(e.sentAt) : "")}>
-                    {EMAIL_KIND[e.kind] ?? (e.kind.startsWith("req:") ? "Yêu cầu đổi/hoàn" : e.kind.startsWith("refund:") ? "Đã hoàn tiền" : e.kind)}:{" "}
+                    {EMAIL_KIND[e.kind] ?? (e.kind.startsWith("req:") ? "Yêu cầu đổi/hoàn" : e.kind.startsWith("refund:") ? "Đã hoàn tiền" : e.kind.startsWith("invoice:") ? "Hóa đơn" : e.kind)}:{" "}
                     <span className={e.status === "FAILED" ? "text-red-700" : e.status === "SENT" ? "text-green-700" : "text-muted"}>
                       {EMAIL_STATUS[e.status] ?? e.status}
                     </span>

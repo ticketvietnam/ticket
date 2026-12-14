@@ -3,6 +3,7 @@ import { issuePaidOrders } from "../lib/booking/issue";
 import { expireHolds } from "../lib/booking/orders";
 import { sendPendingEmails } from "../lib/email/outbox";
 import { checkAndAlert } from "../lib/ops/alerts";
+import { flagAdjustments, issuePendingInvoices, skipCancelled } from "../lib/invoice";
 
 /**
  * Worker chạy nền (container riêng, cùng image công cụ).
@@ -10,6 +11,7 @@ import { checkAndAlert } from "../lib/ops/alerts";
  * - expire-holds: mỗi 5 phút hủy chỗ giữ chưa thanh toán sắp hết hạn (trước 15 phút).
  * - issue-tickets: mỗi phút xuất vé đơn đã thanh toán (khi công tắc xuất vé bật, trong hạn mức).
  * - check-alerts: mỗi 5 phút soát đơn bất thường về tiền, báo Telegram (chưa có khóa thì chỉ ghi log).
+ * - issue-invoices: mỗi 5 phút lập hóa đơn điện tử cho đơn đã xuất vé quá thời gian chờ.
  * - send-emails: mỗi phút gửi email trong hộp thư đi (chưa có RESEND_API_KEY thì chỉ ghi log).
  */
 async function main() {
@@ -52,6 +54,16 @@ async function main() {
   await boss.work("check-alerts", async () => {
     const n = await checkAndAlert();
     if (n) console.log(`[worker] đã gửi ${n} cảnh báo`);
+  });
+
+  await boss.createQueue("issue-invoices");
+  await boss.schedule("issue-invoices", "*/5 * * * *");
+  await boss.work("issue-invoices", async () => {
+    await skipCancelled();
+    const adj = await flagAdjustments();
+    if (adj) console.log(`[worker] ${adj} hóa đơn cần điều chỉnh do hoàn tiền`);
+    const n = await issuePendingInvoices();
+    if (n) console.log(`[worker] đã lập ${n} hóa đơn`);
   });
 
   console.log("[worker] started");

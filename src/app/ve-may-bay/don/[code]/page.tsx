@@ -9,6 +9,7 @@ import type { Ticket } from "@/lib/tripota/types";
 import type { PassengerInput } from "@/lib/booking/passengers";
 import { db } from "@/lib/db";
 import { AfterSales, CancelHold } from "./AfterSales";
+import { InvoiceSection } from "./Invoice";
 import type { FlightOffer } from "@/lib/tripota/types";
 
 export const metadata: Metadata = { title: "Đơn vé máy bay", robots: { index: false } };
@@ -129,6 +130,7 @@ async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]
         <p className="mt-2 text-muted">Liên hệ: {order.contactName} · {order.contactEmail} · {order.contactPhone}</p>
       </section>
 
+      <InvoiceSection order={order} token={token} />
       <AfterSales order={order} token={token} />
     </>
   );

@@ -176,3 +176,10 @@ Trong GitHub → Settings → Secrets and variables → Actions:
 - Trang đơn: khách tự hủy chỗ đang giữ; đơn đã xuất vé gửi yêu cầu hoàn vé, đổi chuyến, sửa thông tin hoặc yêu cầu khác; đồng ý/hủy báo phí (hiệu lực 24 giờ).
 - `/quan-tri/yeu-cau`: nhân viên báo phí (hoàn: hãng hoàn − phí hãng − phí DV; đổi: chênh lệch + phí hãng + phí DV), từ chối có lý do, hoàn tất đổi/sửa; chủ ghi nhận hoàn tiền (không vượt tổng đã thu, khóa dòng đơn khi ghi), thử xuất lại hoặc chuyển đơn xuất vé lỗi sang hoàn tiền.
 - Bước làm với hãng (hoàn/đổi trên Tripota hoặc cổng hãng) vẫn làm tay; hệ thống giữ trạng thái, số tiền, email cho khách và cảnh báo Telegram.
+
+## Hóa đơn điện tử (NĐ 254/2026)
+
+- Mỗi đơn một bản ghi `EInvoice`. Khách nhập thông tin công ty/cá nhân trên trang đơn tới khi hóa đơn được lập; không nhập thì ghi "Bán cho người tiêu dùng" (hóa đơn thiếu thông tin người mua không dùng được để hạch toán chi phí).
+- Worker `issue-invoices` (5 phút/lần) lập hóa đơn cho đơn đã xuất vé quá thời gian chờ (mặc định 60 phút). Đơn mẫu lập bằng bản thử (số `THU-...`); đơn thật cần công tắc `invoice.issue` + `INVOICE_PROVIDER`.
+- `/quan-tri/hoa-don`: kế toán chọn ghi doanh thu "chỉ phí dịch vụ" (mặc định, phí 0 = không lập) hay "toàn bộ tiền vé", thuế suất, thời gian chờ. Đơn hoàn tiền sau khi lập được đánh dấu cần lập hóa đơn điều chỉnh.
+- Chưa có adapter nhà cung cấp thật (MISA meInvoice, Viettel S-Invoice, VNPT, EasyInvoice...): thêm một `InvoiceProvider` trong `src/lib/invoice/provider.ts` khi đã chọn.

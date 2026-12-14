@@ -94,6 +94,7 @@ model FlightOrder {
   emails        EmailOutbox[]
   serviceRequests ServiceRequest[]
   refunds       Refund[]
+  invoice       EInvoice?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -220,4 +221,40 @@ model Refund {
 
   @@index([orderId])
   @@index([createdAt])
+}
+
+/// Hóa đơn điện tử của một đơn (NĐ 254/2026). Mỗi đơn một hóa đơn gốc; điều chỉnh/thay thế làm trên phần mềm HĐĐT.
+/// PENDING (chờ lập) → ISSUED; FAILED sau nhiều lần lỗi; SKIPPED khi không phải lập (đơn mẫu nội bộ, phí 0).
+model EInvoice {
+  id               String      @id @default(uuid())
+  orderId          String      @unique
+  order            FlightOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status           String      @default("PENDING")
+  /// PERSONAL | COMPANY
+  buyerType        String      @default("PERSONAL")
+  /// Người tiêu dùng không cung cấp: "Bán cho người tiêu dùng".
+  buyerName        String
+  buyerTaxCode     String?
+  buyerAddress     String?
+  buyerEmail       String
+  /// Số định danh cá nhân (nếu khách cung cấp).
+  buyerIdNumber    String?
+  /// Các dòng hàng hóa, dịch vụ (tên tiếng Việt, số lượng, đơn giá, thuế suất).
+  lines            Json
+  /// Tổng tiền thanh toán trên hóa đơn (đã gồm thuế).
+  totalAmount      Int
+  /// mock | tên nhà cung cấp HĐĐT
+  provider         String?
+  providerInvoiceNo String?
+  lookupCode       String?
+  lookupUrl        String?
+  /// Đơn đã hoàn tiền sau khi lập hóa đơn: cần lập hóa đơn điều chỉnh trên phần mềm HĐĐT.
+  needsAdjustment  Boolean     @default(false)
+  attempts         Int         @default(0)
+  lastError        String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  issuedAt         DateTime?
+
+  @@index([status, createdAt])
 }
