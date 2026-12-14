@@ -2,12 +2,14 @@ import { PgBoss } from "pg-boss";
 import { issuePaidOrders } from "../lib/booking/issue";
 import { expireHolds } from "../lib/booking/orders";
 import { sendPendingEmails } from "../lib/email/outbox";
+import { checkAndAlert } from "../lib/ops/alerts";
 
 /**
  * Worker chạy nền (container riêng, cùng image công cụ).
  * - heartbeat: nhịp tim mỗi 5 phút.
  * - expire-holds: mỗi 5 phút hủy chỗ giữ chưa thanh toán sắp hết hạn (trước 15 phút).
  * - issue-tickets: mỗi phút xuất vé đơn đã thanh toán (khi công tắc xuất vé bật, trong hạn mức).
+ * - check-alerts: mỗi 5 phút soát đơn bất thường về tiền, báo Telegram (chưa có khóa thì chỉ ghi log).
  * - send-emails: mỗi phút gửi email trong hộp thư đi (chưa có RESEND_API_KEY thì chỉ ghi log).
  */
 async function main() {
@@ -43,6 +45,13 @@ async function main() {
   await boss.work("send-emails", async () => {
     const n = await sendPendingEmails();
     if (n) console.log(`[worker] đã gửi ${n} email`);
+  });
+
+  await boss.createQueue("check-alerts");
+  await boss.schedule("check-alerts", "*/5 * * * *");
+  await boss.work("check-alerts", async () => {
+    const n = await checkAndAlert();
+    if (n) console.log(`[worker] đã gửi ${n} cảnh báo`);
   });
 
   console.log("[worker] started");

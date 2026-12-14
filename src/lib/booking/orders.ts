@@ -11,6 +11,7 @@ import {
 } from "@/lib/tripota";
 import { describeError } from "@/lib/tripota/client";
 import { enqueueOrderEmail } from "@/lib/email/outbox";
+import { raiseAlert } from "@/lib/ops/alerts";
 import type { EmailKind } from "@/lib/email/templates";
 import { toTripotaContacts, toTripotaPassengers, type ContactInput, type PassengerInput } from "./passengers";
 
@@ -169,6 +170,21 @@ export type PaidResult = "paid" | "already" | "not_found" | "amount_mismatch" | 
  * Chạy được nhiều lần cho cùng giao dịch (IPN gửi lại) mà không ghi trùng.
  */
 export async function markPaid(
+  paymentSeq: number,
+  amount: number,
+  providerTxnId: string | null,
+  raw: unknown,
+): Promise<PaidResult> {
+  const result = await markPaidTx(paymentSeq, amount, providerTxnId, raw);
+  if (result === "amount_mismatch") {
+    await raiseAlert(`payment:${paymentSeq}:amount`, `⚠️ Cổng báo số tiền ${amount} VND khác giao dịch nội bộ #${paymentSeq}; chưa ghi nhận thanh toán.`).catch(
+      (err) => console.error(`[alert] ${describeError(err)}`),
+    );
+  }
+  return result;
+}
+
+async function markPaidTx(
   paymentSeq: number,
   amount: number,
   providerTxnId: string | null,

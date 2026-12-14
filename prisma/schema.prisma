@@ -150,3 +150,18 @@ model EmailOutbox {
   @@unique([orderId, kind])
   @@index([status, createdAt])
 }
+
+/// Cảnh báo cho chủ doanh nghiệp (Telegram). key chống báo trùng, ví dụ "<orderId>:ISSUE_UNKNOWN".
+model Alert {
+  id        String    @id @default(uuid())
+  key       String    @unique
+  message   String
+  /// PENDING | SENT | FAILED | LOGGED (chưa cấu hình Telegram)
+  status    String    @default("PENDING")
+  attempts  Int       @default(0)
+  lastError String?
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  @@index([status, createdAt])
+}
