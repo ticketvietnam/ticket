@@ -1,8 +1,8 @@
 # Chạy trên server Plesk tại /opt/ticketvietnam (cùng thư mục với .env và deploy.sh).
 # TAG được deploy.sh đặt bằng mã commit. Ứng dụng chỉ mở cổng trên 127.0.0.1,
 # nginx của Plesk chuyển ticket.vivagotravel.com vào cổng 3000.
-x-image-app: &image-app ghcr.io/nextstepsservice/ticketvietnam-app:${TAG:?TAG chưa đặt}
-x-image-tools: &image-tools ghcr.io/nextstepsservice/ticketvietnam-tools:${TAG:?TAG chưa đặt}
+x-image-app: &image-app ghcr.io/ticketvietnam/ticket-app:${TAG:?TAG chưa đặt}
+x-image-tools: &image-tools ghcr.io/ticketvietnam/ticket-tools:${TAG:?TAG chưa đặt}
 
 services:
   db:

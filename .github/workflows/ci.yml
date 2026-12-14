@@ -51,7 +51,7 @@ jobs:
           context: .
           target: app
           push: true
-          tags: ghcr.io/nextstepsservice/ticketvietnam-app:${{ github.sha }}
+          tags: ghcr.io/ticketvietnam/ticket-app:${{ github.sha }}
           cache-from: type=gha,scope=app
           cache-to: type=gha,mode=max,scope=app
       - name: Image tools
@@ -60,7 +60,7 @@ jobs:
           context: .
           target: tools
           push: true
-          tags: ghcr.io/nextstepsservice/ticketvietnam-tools:${{ github.sha }}
+          tags: ghcr.io/ticketvietnam/ticket-tools:${{ github.sha }}
           cache-from: type=gha,scope=tools
           cache-to: type=gha,mode=max,scope=tools
 

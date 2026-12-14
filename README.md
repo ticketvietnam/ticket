@@ -8,9 +8,9 @@ Hệ thống chạy thật ngay từ đầu trên `ticket.vivagotravel.com` (ser
 
 | Thành phần | Công nghệ | Ghi chú |
 | --- | --- | --- |
-| Web khách, quản trị, API | Next.js 16 (App Router, `output: standalone`) | Image `ticketvietnam-app` |
+| Web khách, quản trị, API | Next.js 16 (App Router, `output: standalone`) | Image `ticket-app` |
 | Cơ sở dữ liệu | PostgreSQL 17 + Prisma 7 (`@prisma/adapter-pg`) | Container `db` trên server |
-| Việc chạy nền | pg-boss 12 (`src/worker`) | Image `ticketvietnam-tools`, dùng chung để chạy migrate |
+| Việc chạy nền | pg-boss 12 (`src/worker`) | Image `ticket-tools`, dùng chung để chạy migrate |
 | CI/CD | GitHub Actions + GitHub Container Registry | `.github/workflows/ci.yml` |
 
 ## Chạy trên máy lập trình viên
