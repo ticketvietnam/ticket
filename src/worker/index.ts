@@ -3,6 +3,7 @@ import { issuePaidOrders } from "../lib/booking/issue";
 import { expireHolds } from "../lib/booking/orders";
 import { sendPendingEmails } from "../lib/email/outbox";
 import { checkAndAlert } from "../lib/ops/alerts";
+import { flagAdjustments, issuePendingInvoices, skipCancelled } from "../lib/invoice";
 import { purgeExpiredOffers } from "../lib/tripota";
 
 /**
@@ -11,6 +12,7 @@ import { purgeExpiredOffers } from "../lib/tripota";
  * - expire-holds: mỗi 5 phút hủy chỗ giữ chưa thanh toán sắp hết hạn (trước 15 phút).
  * - issue-tickets: mỗi phút xuất vé đơn đã thanh toán (khi công tắc xuất vé bật, trong hạn mức).
  * - check-alerts: mỗi 5 phút soát đơn bất thường về tiền, báo Telegram (chưa có khóa thì chỉ ghi log).
+ * - issue-invoices: mỗi 5 phút lập hóa đơn điện tử cho đơn đã xuất vé quá thời gian chờ.
  * - purge-offers: mỗi 30 phút xóa lựa chọn chuyến bay đã quá 20 phút.
  * - send-emails: mỗi phút gửi email trong hộp thư đi (chưa có RESEND_API_KEY thì chỉ ghi log).
  */
@@ -54,6 +56,16 @@ async function main() {
   await boss.work("check-alerts", async () => {
     const n = await checkAndAlert();
     if (n) console.log(`[worker] đã gửi ${n} cảnh báo`);
+  });
+
+  await boss.createQueue("issue-invoices");
+  await boss.schedule("issue-invoices", "*/5 * * * *");
+  await boss.work("issue-invoices", async () => {
+    await skipCancelled();
+    const adj = await flagAdjustments();
+    if (adj) console.log(`[worker] ${adj} hóa đơn cần điều chỉnh do hoàn tiền`);
+    const n = await issuePendingInvoices();
+    if (n) console.log(`[worker] đã lập ${n} hóa đơn`);
   });
 
   await boss.createQueue("purge-offers");

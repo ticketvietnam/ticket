@@ -73,3 +73,25 @@ export async function customerCancelRequest(_: FormState, form: FormData): Promi
     return "Đã hủy yêu cầu.";
   });
 }
+
+export async function customerSaveInvoiceBuyer(_: FormState, form: FormData): Promise<FormState> {
+  const { InvoiceError, saveBuyer } = await import("@/lib/invoice");
+  try {
+    const order = await guard(form);
+    const type = form.get("buyerType") === "COMPANY" ? "COMPANY" : "PERSONAL";
+    await saveBuyer(order.id, {
+      type,
+      name: String(form.get("name") ?? ""),
+      taxCode: String(form.get("taxCode") ?? ""),
+      address: String(form.get("address") ?? ""),
+      email: String(form.get("email") ?? order.contactEmail),
+      idNumber: String(form.get("idNumber") ?? ""),
+    });
+    refresh();
+    return { ok: "Đã lưu thông tin xuất hóa đơn." };
+  } catch (err) {
+    if (err instanceof InvoiceError || err instanceof AfterSalesError) return { error: err.message };
+    console.error("[don] lưu thông tin hóa đơn lỗi", err);
+    return { error: "Có lỗi, vui lòng thử lại." };
+  }
+}

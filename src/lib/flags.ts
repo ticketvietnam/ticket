@@ -11,6 +11,8 @@ export const FLAGS = {
   tripotaIssue: "tripota.issue",
   /** Nhận thanh toán thật thay vì sandbox. */
   paymentLive: "payment.live",
+  /** Tự lập hóa đơn điện tử cho đơn thật qua INVOICE_PROVIDER. Chỉ chủ doanh nghiệp được bật. */
+  invoiceIssue: "invoice.issue",
   /** Mở phân hệ du thuyền cho khách. */
   moduleCruise: "module.du-thuyen",
   /** Mở phân hệ tham quan cho khách. */
@@ -38,6 +40,7 @@ export const FLAG_INFO: Record<FlagKey, { label: string; ownerOnly: boolean }> =
   "tripota.book": { label: "Giữ chỗ Tripota (autoIssue=false, không mất tiền)", ownerOnly: false },
   "tripota.issue": { label: "Xuất vé Tripota (TRỪ TIỀN THẬT)", ownerOnly: true },
   "payment.live": { label: "Nhận thanh toán thật", ownerOnly: true },
+  "invoice.issue": { label: "Tự lập hóa đơn điện tử (gửi cơ quan thuế)", ownerOnly: true },
   "module.du-thuyen": { label: "Mở phân hệ du thuyền", ownerOnly: false },
   "module.tham-quan": { label: "Mở phân hệ tham quan", ownerOnly: false },
 };
