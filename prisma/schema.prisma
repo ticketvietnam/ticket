@@ -52,3 +52,35 @@ model AdminSession {
 
   @@index([userId])
 }
+
+/// Đơn vé máy bay. Giai đoạn 2 chỉ tới bước giữ chỗ (book autoIssue=false).
+model FlightOrder {
+  id            String    @id @default(uuid())
+  /// Mã đơn cho khách, ví dụ TVN7K2Q9P.
+  code          String    @unique
+  /// HOLD_PENDING | HELD | HOLD_FAILED | CANCELLED | EXPIRED (sau này: PAID, ISSUED)
+  status        String
+  /// live | mock
+  mode          String
+  system        String
+  bookingCode   String?
+  holdExpiresAt DateTime?
+  totalAmount   Int
+  currency      String    @default("VND")
+  /// Bản chụp hành trình lúc đặt (không có flightValue).
+  itinerary     Json
+  contactName   String
+  contactEmail  String
+  contactPhone  String
+  passengers    Json
+  /// Đơn do tài khoản quản trị đặt: loại khỏi báo cáo doanh thu, không xuất hóa đơn.
+  isInternal    Boolean   @default(false)
+  /// SHA-256 của mã truy cập trong đường link gửi khách.
+  accessHash    String
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, holdExpiresAt])
+  @@index([createdAt])
+}

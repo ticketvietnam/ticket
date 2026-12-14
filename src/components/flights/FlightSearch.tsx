@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import type { FlightOffer } from "@/lib/tripota/types";
 
@@ -162,6 +163,12 @@ export function FlightSearch() {
                   <div className="text-right">
                     <div className="text-lg font-semibold text-brand">{vnd.format(o.priceAdt)}</div>
                     <div className="text-xs text-muted">/ người lớn · tổng {vnd.format(o.totalPrice)}</div>
+                    <Link
+                      href={`/ve-may-bay/dat-cho?o=${encodeURIComponent(o.id)}`}
+                      className="mt-2 inline-block rounded bg-brand px-4 py-1.5 text-sm text-white"
+                    >
+                      Chọn
+                    </Link>
                   </div>
                 </div>
               </li>

@@ -1,8 +1,10 @@
 import { PgBoss } from "pg-boss";
+import { expireHolds } from "../lib/booking/orders";
 
 /**
  * Worker chạy nền (container riêng, cùng image công cụ).
- * Hiện chỉ có nhịp tim mỗi 5 phút; các việc giữ chỗ, email, đối soát, sao lưu sẽ thêm sau.
+ * - heartbeat: nhịp tim mỗi 5 phút.
+ * - expire-holds: mỗi 5 phút hủy chỗ giữ chưa thanh toán sắp hết hạn (trước 15 phút).
  */
 async function main() {
   const connectionString = process.env.DATABASE_URL;
@@ -16,6 +18,13 @@ async function main() {
   await boss.schedule("heartbeat", "*/5 * * * *");
   await boss.work("heartbeat", async () => {
     console.log(`[worker] heartbeat ${new Date().toISOString()}`);
+  });
+
+  await boss.createQueue("expire-holds");
+  await boss.schedule("expire-holds", "*/5 * * * *");
+  await boss.work("expire-holds", async () => {
+    const n = await expireHolds();
+    if (n) console.log(`[worker] đã hủy ${n} chỗ giữ hết hạn`);
   });
 
   console.log("[worker] started");

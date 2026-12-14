@@ -1,10 +1,11 @@
 import { db } from "@/lib/db";
-import { assertDateWindow, describeError, TripotaClient, TripotaError } from "./client";
-import { mockSearch } from "./mock";
-import { normalizeSearch } from "./normalize";
-import { SYSTEMS, type FlightOffer, type SearchInput } from "./types";
+import { assertDateWindow, describeError, parseTripotaTime, TripotaClient, TripotaError } from "./client";
+import { randomBytes } from "node:crypto";
+import { mockHold, mockSearch } from "./mock";
+import { normalizeSearch, offerSecrets, type OfferSecret } from "./normalize";
+import { SYSTEMS, type BookRequest, type FlightOffer, type SearchInput } from "./types";
 
-export { TripotaError } from "./client";
+export { parseTripotaTime, TripotaError } from "./client";
 export type { FlightOffer, SearchInput } from "./types";
 
 export type SearchResult = {
@@ -20,6 +21,33 @@ const CACHE_MAX = 500;
 const cache = new Map<string, { at: number; value: Omit<SearchResult, "cached"> }>();
 
 let client: TripotaClient | null = null;
+
+/** Lựa chọn đã trả cho khách, giữ phía server để đặt chỗ. Sống 20 phút. */
+export type StoredOffer = OfferSecret & {
+  offer: FlightOffer;
+  input: SearchInput;
+  mode: "live" | "mock";
+  at: number;
+  /** Giá đã kiểm tra lại bằng select. */
+  checkedTotal?: number;
+  isDomestic?: boolean;
+};
+const OFFER_TTL_MS = 20 * 60_000;
+const offers = new Map<string, StoredOffer>();
+
+function rememberOffer(entry: StoredOffer): string {
+  const now = Date.now();
+  if (offers.size > 5_000) for (const [k, v] of offers) if (now - v.at > OFFER_TTL_MS) offers.delete(k);
+  const id = randomBytes(9).toString("base64url");
+  offers.set(id, entry);
+  return id;
+}
+
+export function getOffer(id: string): StoredOffer | null {
+  const entry = offers.get(id);
+  if (!entry || Date.now() - entry.at > OFFER_TTL_MS) return null;
+  return entry;
+}
 
 /** Chế độ chạy: live khi có đủ TRIPOTA_* và không ép TRIPOTA_MODE=mock. */
 export function tripotaMode(): "live" | "mock" {
@@ -72,23 +100,31 @@ export async function searchFlights(input: SearchInput): Promise<SearchResult> {
     ),
   );
 
-  const offers: FlightOffer[] = [];
+  const found: FlightOffer[] = [];
   const errors: SearchResult["errors"] = [];
+  const now = Date.now();
   settled.forEach((r, i) => {
-    if (r.status === "fulfilled") offers.push(...normalizeSearch(r.value));
-    else {
+    if (r.status === "fulfilled") {
+      const secrets = offerSecrets(r.value);
+      for (const offer of normalizeSearch(r.value)) {
+        const secret = secrets.get(offer.id);
+        if (!secret) continue;
+        const id = rememberOffer({ ...secret, offer, input, mode, at: now });
+        found.push({ ...offer, id });
+      }
+    } else {
       console.warn(`[tripota] ${systems[i]} lỗi: ${describeError(r.reason)}`);
       errors.push({ system: systems[i], message: publicMessage(r.reason) });
     }
   });
-  offers.sort((a, b) => a.priceAdt - b.priceAdt);
+  found.sort((a, b) => a.priceAdt - b.priceAdt);
 
   if (errors.length === systems.length) {
     const first = settled[0] as PromiseRejectedResult;
     throw first.reason instanceof TripotaError ? first.reason : new TripotaError(errors[0].message, null, 502);
   }
 
-  const value = { mode, offers, errors };
+  const value = { mode, offers: found, errors };
   if (errors.length === 0) {
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
     cache.set(key, { at: Date.now(), value });
@@ -102,8 +138,56 @@ function publicMessage(err: unknown): string {
   return "Không kết nối được hệ thống đặt chỗ";
 }
 
+/** Kiểm tra lại giá trước khi khách nhập hành khách. */
+export async function checkOffer(id: string): Promise<StoredOffer> {
+  const entry = getOffer(id);
+  if (!entry) throw new TripotaError("Kết quả tìm đã cũ, vui lòng tìm lại.", "OFFER_EXPIRED", null);
+  if (entry.mode === "mock") {
+    entry.checkedTotal = entry.offer.totalPrice;
+    entry.isDomestic = true;
+    return entry;
+  }
+  const res = await getClient().select(entry.system, entry.flightValues, entry.validatingCarrier);
+  entry.checkedTotal = res.totalPrice ?? res.fareDatas?.[0]?.totalPrice ?? entry.offer.totalPrice;
+  entry.isDomestic = res.fareDatas?.[0]?.isDomestic ?? undefined;
+  return entry;
+}
+
+export type HoldResult = { bookingCode: string; totalAmount: number; expiresAt: Date | null };
+
+/** Giữ chỗ (book autoIssue=false). Không bao giờ xuất vé. */
+export async function holdOffer(
+  entry: StoredOffer,
+  req: Omit<BookRequest, "system" | "flightValues">,
+): Promise<HoldResult> {
+  if (entry.mode === "mock") {
+    const r = mockHold(entry.checkedTotal ?? entry.offer.totalPrice);
+    return { bookingCode: r.bookingCode, totalAmount: r.totalAmount, expiresAt: parseTripotaTime(r.expirationDate) };
+  }
+  const r = await getClient().hold({ ...req, system: entry.system, flightValues: entry.flightValues });
+  return {
+    bookingCode: r.bookingCode!,
+    totalAmount: Math.round(r.totalAmount ?? entry.checkedTotal ?? entry.offer.totalPrice),
+    expiresAt: parseTripotaTime(r.expirationDate) ?? parseTripotaTime(r.timePurchase),
+  };
+}
+
+export async function retrieveBooking(mode: string, system: string, bookingCode: string) {
+  if (mode === "mock") return { bookingStatus: "OK", expiresAt: null as Date | null };
+  const r = await getClient().retrieve(system, bookingCode);
+  return { bookingStatus: r.bookingStatus ?? null, expiresAt: parseTripotaTime(r.expirationDate) };
+}
+
+export async function cancelBooking(mode: string, system: string, bookingCode: string): Promise<void> {
+  if (mode === "mock") return;
+  await getClient().cancelBooking(system, bookingCode);
+}
+
+export { publicMessage };
+
 /** Chỉ dùng trong test. */
 export function _resetTripotaForTests() {
   cache.clear();
+  offers.clear();
   client = null;
 }
