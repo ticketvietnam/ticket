@@ -95,6 +95,12 @@ Mỗi bước của đơn xếp một email vào hộp thư đi (bảng `EmailOu
 - Cần `RESEND_API_KEY`, `EMAIL_FROM` (ví dụ `ticketvietnam <ve@ticket.vivagotravel.com>`, tên miền đã xác minh trên Resend), tùy chọn `EMAIL_REPLY_TO`. Thiếu khóa thì email chỉ ghi log với trạng thái "chỉ ghi log".
 - `/quan-tri/don-hang` có cột Email; chủ doanh nghiệp bấm "gửi lại" để gửi lại một email.
 
+## Đối soát và cảnh báo
+
+- `/quan-tri/doi-soat`: đơn cần xử lý (cần hoàn tiền, xuất vé chưa rõ hoặc thất bại, đang xuất quá 10 phút, đã trả tiền quá 30 phút chưa xuất, lệch tiền, trả tiền nhiều lần), tổng tiền theo cổng trong một ngày (giờ VN), bảng giao dịch và nút tải CSV để so với sao kê VNPay/payOS.
+- Worker `check-alerts` chạy mỗi 5 phút, báo Telegram mỗi (đơn, loại) một lần (bảng `Alert`). Cổng báo sai số tiền cũng tạo cảnh báo.
+- Cần `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`; thiếu thì chỉ ghi log.
+
 ## Triển khai
 
 Mỗi lần gộp vào `main`: kiểm tra → build hai image gắn nhãn mã commit → (khi đã bật) SSH vào server chạy `deploy/deploy.sh`, script này sao lưu cơ sở dữ liệu, migrate, chạy bản mới, kiểm tra `/api/health` và tự quay về bản trước nếu lỗi.
