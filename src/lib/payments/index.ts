@@ -31,6 +31,4 @@ export async function providersFor(order: { isInternal: boolean }): Promise<Prov
   return list.filter((p) => p === "mock");
 }
 
-export function appUrl(): string {
-  return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
+export { appUrl } from "@/lib/app-url";
