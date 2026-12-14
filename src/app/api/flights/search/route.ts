@@ -4,6 +4,7 @@ import { FLAGS } from "@/lib/flags";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { searchFlights, TripotaError } from "@/lib/tripota";
 import { searchInput } from "@/lib/tripota/types";
+import { recordSearch } from "@/lib/ops/stats";
 
 const allow = createRateLimiter(20, 60_000);
 
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await searchFlights(parsed.data);
+    await recordSearch(parsed.data.from, parsed.data.to, result.offers.length > 0);
     return Response.json(result, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     if (err instanceof TripotaError) {

@@ -55,50 +55,50 @@ model AdminSession {
 
 /// Đơn vé máy bay. Giai đoạn 2 chỉ tới bước giữ chỗ (book autoIssue=false).
 model FlightOrder {
-  id            String    @id @default(uuid())
+  id              String           @id @default(uuid())
   /// Mã đơn cho khách, ví dụ TVN7K2Q9P.
-  code          String    @unique
+  code            String           @unique
   /// HOLD_PENDING | HELD | HOLD_FAILED | CANCELLED | EXPIRED | PAID | ISSUING | ISSUED
   /// | ISSUE_FAILED | ISSUE_UNKNOWN | REFUND_NEEDED | REFUNDED
-  status        String
+  status          String
   /// live | mock
-  mode          String
-  system        String
-  bookingCode   String?
-  holdExpiresAt DateTime?
-  totalAmount   Int
-  currency      String    @default("VND")
+  mode            String
+  system          String
+  bookingCode     String?
+  holdExpiresAt   DateTime?
+  totalAmount     Int
+  currency        String           @default("VND")
   /// Bản chụp hành trình lúc đặt (không có flightValue).
-  itinerary     Json
-  contactName   String
-  contactEmail  String
-  contactPhone  String
-  passengers    Json
+  itinerary       Json
+  contactName     String
+  contactEmail    String
+  contactPhone    String
+  passengers      Json
   /// Lúc khách đồng ý điều kiện vé, điều khoản và giá (bằng chứng giao kết theo Luật TMĐT).
   termsAcceptedAt DateTime?
   /// Đơn do tài khoản quản trị đặt: loại khỏi báo cáo doanh thu, không xuất hóa đơn.
-  isInternal    Boolean   @default(false)
+  isInternal      Boolean          @default(false)
   /// SHA-256 của mã truy cập trong đường link gửi khách.
-  accessHash    String
+  accessHash      String
   /// Mã truy cập gốc, để dựng link trong các email sau. Ai đọc được bảng này cũng đã đọc được cả đơn.
-  accessToken   String?
-  lastError     String?
-  paidAmount    Int?
-  paidAt        DateTime?
+  accessToken     String?
+  lastError       String?
+  paidAmount      Int?
+  paidAt          DateTime?
   /// Email chủ doanh nghiệp đã duyệt xuất vé vượt hạn mức.
   issueApprovedBy String?
-  issuedAt      DateTime?
+  issuedAt        DateTime?
   /// Số vé trả về từ Tripota.
-  tickets       Json?
+  tickets         Json?
   /// Tổng tiền đã hoàn cho khách (VND).
-  refundedAmount Int      @default(0)
-  payments      Payment[]
-  emails        EmailOutbox[]
+  refundedAmount  Int              @default(0)
+  payments        Payment[]
+  emails          EmailOutbox[]
   serviceRequests ServiceRequest[]
-  refunds       Refund[]
-  invoice       EInvoice?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  refunds         Refund[]
+  invoice         EInvoice?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   @@index([status, holdExpiresAt])
   @@index([createdAt])
@@ -135,24 +135,24 @@ model AppSetting {
 
 /// Hộp thư đi: ghi trong cùng lúc với thay đổi đơn, worker gửi sau (không mất email khi nhà cung cấp lỗi).
 model EmailOutbox {
-  id        String       @id @default(uuid())
-  orderId   String?
-  order     FlightOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  id         String       @id @default(uuid())
+  orderId    String?
+  order      FlightOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
   /// hold | paid | issued | refund
-  kind      String
-  to        String
-  subject   String
-  html      String
-  text      String
+  kind       String
+  to         String
+  subject    String
+  html       String
+  text       String
   /// PENDING | SENT | FAILED | LOGGED (chưa cấu hình nhà cung cấp)
-  status    String       @default("PENDING")
-  attempts  Int          @default(0)
+  status     String       @default("PENDING")
+  attempts   Int          @default(0)
   /// Tăng mỗi lần quản trị bấm gửi lại; dùng làm khóa chống gửi trùng phía Resend.
-  resends   Int          @default(0)
-  lastError String?
+  resends    Int          @default(0)
+  lastError  String?
   providerId String?
-  createdAt DateTime     @default(now())
-  sentAt    DateTime?
+  createdAt  DateTime     @default(now())
+  sentAt     DateTime?
 
   @@unique([orderId, kind])
   @@index([status, createdAt])
@@ -176,31 +176,31 @@ model Alert {
 /// Yêu cầu sau bán của khách: hoàn vé, đổi vé, sửa thông tin, khác.
 /// OPEN → QUOTED (nhân viên báo phí) → ACCEPTED (khách đồng ý) → DONE; hoặc REJECTED / CANCELLED.
 model ServiceRequest {
-  id            String      @id @default(uuid())
-  orderId       String
-  order         FlightOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  id             String      @id @default(uuid())
+  orderId        String
+  order          FlightOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
   /// REFUND | CHANGE | CORRECTION | OTHER
-  kind          String
+  kind           String
   /// OPEN | QUOTED | ACCEPTED | DONE | REJECTED | CANCELLED
-  status        String      @default("OPEN")
-  customerNote  String
+  status         String      @default("OPEN")
+  customerNote   String
   /// Báo phí. Hoàn: tiền hãng hoàn (trước phí). Đổi/sửa: chênh lệch giá vé.
-  airlineAmount Int?
-  airlineFee    Int?
-  serviceFee    Int?
+  airlineAmount  Int?
+  airlineFee     Int?
+  serviceFee     Int?
   /// Hoàn: số tiền hoàn cho khách. Đổi/sửa: số tiền khách phải trả thêm.
-  quoteAmount   Int?
-  quoteNote     String?
+  quoteAmount    Int?
+  quoteNote      String?
   quoteExpiresAt DateTime?
   /// Ghi chú gửi khách khi từ chối hoặc hoàn tất.
-  resultNote    String?
-  handledBy     String?
-  refunds       Refund[]
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-  quotedAt      DateTime?
-  acceptedAt    DateTime?
-  closedAt      DateTime?
+  resultNote     String?
+  handledBy      String?
+  refunds        Refund[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  quotedAt       DateTime?
+  acceptedAt     DateTime?
+  closedAt       DateTime?
 
   @@index([status, createdAt])
   @@index([orderId])
@@ -208,18 +208,18 @@ model ServiceRequest {
 
 /// Một lần hoàn tiền cho khách (chuyển khoản hoặc hoàn qua cổng), do chủ doanh nghiệp ghi nhận.
 model Refund {
-  id         String          @id @default(uuid())
-  orderId    String
-  order      FlightOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  requestId  String?
-  request    ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
-  amount     Int
+  id        String          @id @default(uuid())
+  orderId   String
+  order     FlightOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  requestId String?
+  request   ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  amount    Int
   /// bank | vnpay | payos | other
-  method     String
-  reference  String
-  note       String?
-  createdBy  String
-  createdAt  DateTime        @default(now())
+  method    String
+  reference String
+  note      String?
+  createdBy String
+  createdAt DateTime        @default(now())
 
   @@index([orderId])
   @@index([createdAt])
@@ -228,35 +228,35 @@ model Refund {
 /// Hóa đơn điện tử của một đơn (NĐ 254/2026). Mỗi đơn một hóa đơn gốc; điều chỉnh/thay thế làm trên phần mềm HĐĐT.
 /// PENDING (chờ lập) → ISSUED; FAILED sau nhiều lần lỗi; SKIPPED khi không phải lập (đơn mẫu nội bộ, phí 0).
 model EInvoice {
-  id               String      @id @default(uuid())
-  orderId          String      @unique
-  order            FlightOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  status           String      @default("PENDING")
+  id                String      @id @default(uuid())
+  orderId           String      @unique
+  order             FlightOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status            String      @default("PENDING")
   /// PERSONAL | COMPANY
-  buyerType        String      @default("PERSONAL")
+  buyerType         String      @default("PERSONAL")
   /// Người tiêu dùng không cung cấp: "Bán cho người tiêu dùng".
-  buyerName        String
-  buyerTaxCode     String?
-  buyerAddress     String?
-  buyerEmail       String
+  buyerName         String
+  buyerTaxCode      String?
+  buyerAddress      String?
+  buyerEmail        String
   /// Số định danh cá nhân (nếu khách cung cấp).
-  buyerIdNumber    String?
+  buyerIdNumber     String?
   /// Các dòng hàng hóa, dịch vụ (tên tiếng Việt, số lượng, đơn giá, thuế suất).
-  lines            Json
+  lines             Json
   /// Tổng tiền thanh toán trên hóa đơn (đã gồm thuế).
-  totalAmount      Int
+  totalAmount       Int
   /// mock | tên nhà cung cấp HĐĐT
-  provider         String?
+  provider          String?
   providerInvoiceNo String?
-  lookupCode       String?
-  lookupUrl        String?
+  lookupCode        String?
+  lookupUrl         String?
   /// Đơn đã hoàn tiền sau khi lập hóa đơn: cần lập hóa đơn điều chỉnh trên phần mềm HĐĐT.
-  needsAdjustment  Boolean     @default(false)
-  attempts         Int         @default(0)
-  lastError        String?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-  issuedAt         DateTime?
+  needsAdjustment   Boolean     @default(false)
+  attempts          Int         @default(0)
+  lastError         String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  issuedAt          DateTime?
 
   @@index([status, createdAt])
 }
@@ -271,4 +271,17 @@ model FlightOfferCache {
   createdAt DateTime @default(now())
 
   @@index([expiresAt])
+}
+
+/// Đếm lượt tìm chuyến theo ngày (giờ Việt Nam) và tuyến, cho bảng số liệu. Không lưu dữ liệu cá nhân.
+model SearchDaily {
+  day   DateTime @db.Date
+  /// "HAN-SGN"
+  route String
+  count Int      @default(0)
+  /// Số lượt tìm có ít nhất một kết quả.
+  found Int      @default(0)
+
+  @@id([day, route])
+  @@index([day])
 }

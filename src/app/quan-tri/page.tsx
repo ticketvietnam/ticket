@@ -40,7 +40,8 @@ async function AdminPanel() {
         <span>
           {admin.email} ({admin.role === "owner" ? "chủ" : "quản trị"}) · Tripota: {tripotaMode() === "live" ? "LIVE" : "dữ liệu mẫu"}
         </span>
-        <Link href="/quan-tri/don-hang" className="ml-auto mr-4 underline">Đơn vé máy bay</Link>
+        <Link href="/quan-tri/so-lieu" className="ml-auto mr-4 underline">Số liệu</Link>
+        <Link href="/quan-tri/don-hang" className="mr-4 underline">Đơn vé máy bay</Link>
         <Link href="/quan-tri/yeu-cau" className="mr-4 underline">Đổi/hoàn vé</Link>
         <Link href="/quan-tri/hoa-don" className="mr-4 underline">Hóa đơn</Link>
         <Link href="/quan-tri/doi-soat" className="mr-4 underline">Đối soát</Link>
