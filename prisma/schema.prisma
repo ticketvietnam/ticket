@@ -74,6 +74,8 @@ model FlightOrder {
   contactEmail  String
   contactPhone  String
   passengers    Json
+  /// Lúc khách đồng ý điều kiện vé, điều khoản và giá (bằng chứng giao kết theo Luật TMĐT).
+  termsAcceptedAt DateTime?
   /// Đơn do tài khoản quản trị đặt: loại khỏi báo cáo doanh thu, không xuất hóa đơn.
   isInternal    Boolean   @default(false)
   /// SHA-256 của mã truy cập trong đường link gửi khách.

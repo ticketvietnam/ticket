@@ -2,6 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { fareConditions } from "@/lib/flights/results";
 import type { FlightOffer } from "@/lib/tripota/types";
 import { journeyLine, vnd } from "./format";
 
@@ -24,6 +26,8 @@ export function BookingForm() {
   const [checked, setChecked] = useState<Checked | null>(null);
   const [error, setError] = useState<string | null>(offerId ? null : "Chưa chọn chuyến bay.");
   const [submitting, setSubmitting] = useState(false);
+  /** Giá mới hãng báo khi giữ chỗ; khách phải tích đồng ý lại. */
+  const [repriced, setRepriced] = useState(false);
 
   useEffect(() => {
     if (!offerId) return;
@@ -71,6 +75,8 @@ export function BookingForm() {
     });
     const body = {
       offerId,
+      acceptedTotal: checked.total,
+      acceptTerms: f.get("acceptTerms") === "on",
       contact: { name: String(f.get("c.name") ?? ""), phone: String(f.get("c.phone") ?? ""), email: String(f.get("c.email") ?? "") },
       passengers,
     };
@@ -83,6 +89,13 @@ export function BookingForm() {
         body: JSON.stringify(body),
       });
       const data = await res.json();
+      if (res.status === 409 && typeof data.total === "number") {
+        setChecked({ ...checked, total: data.total, priceChanged: true });
+        setRepriced(true);
+        setError(data.error);
+        setSubmitting(false);
+        return;
+      }
       if (res.ok || data.code) {
         router.push(`/ve-may-bay/don/${data.code}?t=${encodeURIComponent(data.token)}`);
         return;
@@ -124,6 +137,27 @@ export function BookingForm() {
         )}
       </section>
 
+      <section className="rounded-lg border border-black/10 p-4 text-sm">
+        <h2 className="font-semibold">Điều kiện vé</h2>
+        {checked.offer.journeys.map((j) => (
+          <div key={j.leg} className="mt-2">
+            <p className="font-medium">{j.leg === 2 ? "Chiều về" : "Chiều đi"} {j.from} → {j.to}</p>
+            <ul className="list-inside list-disc text-muted">
+              {fareConditions(j).map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p className="mt-2 text-xs text-muted">
+          Phí đổi, hoàn cụ thể được báo trước khi thực hiện. Xem{" "}
+          <Link href="/chinh-sach-doi-hoan-ve" target="_blank" className="underline">
+            chính sách đổi, hủy và hoàn vé
+          </Link>
+          .
+        </p>
+      </section>
+
       <section className="rounded-lg border border-black/10 p-4">
         <h2 className="font-semibold">Người liên hệ</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -162,6 +196,32 @@ export function BookingForm() {
           )}
         </section>
       ))}
+
+      <section className="grid gap-2 text-sm">
+        {checked.priceChanged && (
+          <label className="flex items-start gap-2" key={`price-${checked.total}`}>
+            <input type="checkbox" name="acceptPrice" required className="mt-1" />
+            <span>
+              Tôi đồng ý giá mới <strong>{vnd.format(checked.total)}</strong>
+              {repriced ? " (hãng vừa cập nhật khi giữ chỗ)" : ""}.
+            </span>
+          </label>
+        )}
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="acceptTerms" required className="mt-1" />
+          <span>
+            Tôi đã đọc điều kiện vé ở trên, đồng ý{" "}
+            <Link href="/dieu-khoan-su-dung" target="_blank" className="underline">
+              điều khoản sử dụng
+            </Link>{" "}
+            và{" "}
+            <Link href="/chinh-sach-bao-mat" target="_blank" className="underline">
+              chính sách bảo mật
+            </Link>
+            , và xác nhận thông tin hành khách đúng với giấy tờ tùy thân.
+          </span>
+        </label>
+      </section>
 
       {error && <p role="alert" className="rounded bg-red-50 p-3 text-red-700">{error}</p>}
       {checked.holdOpen ? (

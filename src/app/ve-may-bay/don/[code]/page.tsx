@@ -8,6 +8,7 @@ import { PROVIDER_LABEL, providersFor } from "@/lib/payments";
 import type { Ticket } from "@/lib/tripota/types";
 import type { PassengerInput } from "@/lib/booking/passengers";
 import { db } from "@/lib/db";
+import { fareConditions } from "@/lib/flights/results";
 import { AfterSales, CancelHold } from "./AfterSales";
 import { InvoiceSection } from "./Invoice";
 import type { FlightOffer } from "@/lib/tripota/types";
@@ -89,6 +90,19 @@ async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]
             <p key={j.leg}>{journeyLine(j)}</p>
           ))}
         </div>
+        {(order.status === "HELD" || order.status === "ISSUED") && (
+          <details className="mt-3" open={order.status === "HELD"}>
+            <summary className="cursor-pointer font-medium">Điều kiện vé</summary>
+            {offer.journeys.map((j) => (
+              <ul key={j.leg} className="mt-1 list-inside list-disc text-muted">
+                <li className="list-none font-medium text-foreground">{j.leg === 2 ? "Chiều về" : "Chiều đi"}</li>
+                {fareConditions(j).map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            ))}
+          </details>
+        )}
         <p className="mt-3 text-lg font-semibold text-brand">Tổng: {vnd.format(order.totalAmount)}</p>
         {canPay &&
           (providers.length ? (

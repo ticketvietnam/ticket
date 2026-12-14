@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const issue = parsed.error.issues[0];
     return Response.json({ error: issue ? `${issue.path.join(".")}: ${issue.message}` : "Dữ liệu không hợp lệ" }, { status: 400 });
   }
-  const { offerId, contact, passengers } = parsed.data;
+  const { offerId, contact, passengers, acceptedTotal } = parsed.data;
 
   let entry = await getOffer(offerId);
   if (!entry) return Response.json({ error: "Kết quả tìm đã cũ, vui lòng tìm lại." }, { status: 410 });
@@ -34,7 +34,22 @@ export async function POST(request: Request) {
     return Response.json({ error: publicMessage(err) }, { status: 502 });
   }
 
-  const problems = checkPassengers(passengers, entry.input, entry.input.departDate, entry.isDomestic === false);
+  // Giá hãng đổi so với giá khách đã đồng ý: trả giá mới, khách phải đồng ý lại rồi mới giữ chỗ.
+  const total = entry.checkedTotal ?? entry.offer.totalPrice;
+  if (total !== acceptedTotal) {
+    return Response.json(
+      { error: "Giá hãng vừa thay đổi. Vui lòng xem giá mới và xác nhận lại.", total, priceChanged: true },
+      { status: 409 },
+    );
+  }
+
+  const problems = checkPassengers(
+    passengers,
+    entry.input,
+    entry.input.departDate,
+    entry.isDomestic === false,
+    entry.input.returnDate ?? entry.input.departDate,
+  );
   if (problems.length) return Response.json({ error: problems.join(" ") }, { status: 400 });
 
   const isInternal = (await currentAdmin()) !== null;

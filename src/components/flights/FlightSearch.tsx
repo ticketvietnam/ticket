@@ -1,7 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import {
+  carrierFacets,
+  EMPTY_FILTER,
+  filterOffers,
+  SORT_LABEL,
+  sortOffers,
+  TIME_SLOTS,
+  type ResultFilter,
+  type SortKey,
+} from "@/lib/flights/results";
 import type { FlightOffer } from "@/lib/tripota/types";
 
 type Result = { mode: "live" | "mock"; offers: FlightOffer[]; errors: { system: string; message: string }[] };
@@ -38,6 +48,12 @@ export function FlightSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [filter, setFilter] = useState<ResultFilter>(EMPTY_FILTER);
+  const [sort, setSort] = useState<SortKey>("price");
+  const facets = useMemo(() => carrierFacets(result?.offers ?? []), [result]);
+  const shown = useMemo(() => sortOffers(filterOffers(result?.offers ?? [], filter), sort), [result, filter, sort]);
+  const toggle = (key: "carriers" | "slots", value: string) =>
+    setFilter((f) => ({ ...f, [key]: f[key].includes(value) ? f[key].filter((v) => v !== value) : [...f[key], value] }));
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,6 +70,7 @@ export function FlightSearch() {
     setLoading(true);
     setError(null);
     setResult(null);
+    setFilter(EMPTY_FILTER);
     try {
       const res = await fetch("/api/flights/search", {
         method: "POST",
@@ -137,9 +154,56 @@ export function FlightSearch() {
               Hệ {e.system}: {e.message}
             </p>
           ))}
-          <p className="mb-3 text-sm text-muted">{result.offers.length} lựa chọn, sắp theo giá.</p>
+          {result.offers.length > 0 && (
+            <div className="mb-4 grid gap-2 rounded-lg border border-black/10 p-3 text-sm" aria-label="Lọc và sắp xếp">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <label className="flex items-center gap-1">
+                  Sắp xếp
+                  <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="rounded border border-black/15 px-2 py-1">
+                    {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
+                      <option key={k} value={k}>
+                        {SORT_LABEL[k]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-center gap-1">
+                  <input type="checkbox" checked={filter.nonstop} onChange={(e) => setFilter((f) => ({ ...f, nonstop: e.target.checked }))} />
+                  Chỉ bay thẳng
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="text-muted">Hãng:</span>
+                {facets.map((c) => (
+                  <label key={c.code} className="flex items-center gap-1">
+                    <input type="checkbox" checked={filter.carriers.includes(c.code)} onChange={() => toggle("carriers", c.code)} />
+                    {c.code} <span className="text-muted">từ {vnd.format(c.minPrice)}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="text-muted">Giờ đi:</span>
+                {TIME_SLOTS.map((t) => (
+                  <label key={t.id} className="flex items-center gap-1">
+                    <input type="checkbox" checked={filter.slots.includes(t.id)} onChange={() => toggle("slots", t.id)} />
+                    {t.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          <p className="mb-3 text-sm text-muted">
+            {shown.length === result.offers.length
+              ? `${result.offers.length} lựa chọn.`
+              : `${shown.length}/${result.offers.length} lựa chọn khớp bộ lọc.`}{" "}
+            {shown.length === 0 && result.offers.length > 0 && (
+              <button type="button" onClick={() => setFilter(EMPTY_FILTER)} className="underline">
+                Bỏ lọc
+              </button>
+            )}
+          </p>
           <ul className="grid gap-3">
-            {result.offers.map((o) => (
+            {shown.map((o) => (
               <li key={o.id} className="rounded-lg border border-black/10 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="grid gap-2">
