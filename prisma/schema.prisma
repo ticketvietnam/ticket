@@ -12,6 +12,8 @@ model FeatureFlag {
   key       String   @id
   enabled   Boolean  @default(false)
   note      String?
+  /// Email người bật/tắt gần nhất.
+  updatedBy String?
   updatedAt DateTime @updatedAt
 }
 
@@ -27,4 +29,26 @@ model TripotaCallLog {
 
   @@index([createdAt])
   @@index([bookingCode])
+}
+
+/// Tài khoản trang quản trị. Mật khẩu lưu dạng băm scrypt, tạo bằng lệnh admin:create trên server.
+model AdminUser {
+  id           String         @id @default(uuid())
+  email        String         @unique
+  passwordHash String
+  /// owner: được bật xuất vé và thanh toán thật; admin: các công tắc còn lại.
+  role         String         @default("admin")
+  createdAt    DateTime       @default(now())
+  sessions     AdminSession[]
+}
+
+/// Phiên đăng nhập quản trị. Chỉ lưu SHA-256 của token, token gốc nằm trong cookie.
+model AdminSession {
+  id        String    @id
+  userId    String
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

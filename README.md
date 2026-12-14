@@ -22,7 +22,10 @@ pnpm install
 pnpm db:migrate               # tạo bảng
 pnpm dev                      # http://localhost:3000
 pnpm worker                   # worker, ở cửa sổ khác
+pnpm admin:create ban@vidu.vn owner   # tạo tài khoản quản trị, mật khẩu hỏi trên terminal
 ```
+
+Không có `TRIPOTA_*` (hoặc `TRIPOTA_MODE=mock`) thì tìm chuyến dùng dữ liệu mẫu; trang kết quả ghi rõ "dữ liệu mẫu".
 
 Kiểm tra trước khi mở pull request: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
 
@@ -31,6 +34,31 @@ Kiểm tra trước khi mở pull request: `pnpm lint && pnpm typecheck && pnpm 
 - Không bao giờ gọi `book` với `autoIssue=true`. Chỉ `issueticket` mới trừ tiền, và chỉ gọi sau khi thanh toán đã được xác nhận qua IPN, khi công tắc `tripota.issue` đang bật.
 - Mỗi lệnh gọi Tripota ghi một dòng `TripotaCallLog`; không ghi khóa hay token.
 - Khóa Tripota chỉ nằm trong `.env` trên server, không bao giờ vào repo.
+
+## Tìm chuyến và trang quản trị
+
+- `/ve-may-bay`: khách tìm chuyến một chiều hoặc khứ hồi. API `POST /api/flights/search` trả 503 khi công tắc `flight.search` tắt, giới hạn 20 lần/phút mỗi IP, nhớ kết quả 5 phút, tìm song song các hệ trong `TRIPOTA_SYSTEMS` (mặc định `VJ,1A`), bỏ chặng hết chỗ và không bao giờ trả `flightValue` cho trình duyệt.
+- `/quan-tri`: đăng nhập email + mật khẩu (scrypt, phiên 7 ngày trong cookie httpOnly, DB chỉ lưu SHA-256 của token, 5 lần thử/phút mỗi IP). Bật/tắt công tắc, xem 20 lệnh gọi Tripota gần nhất. `tripota.issue` và `payment.live` chỉ tài khoản `owner` đổi được.
+
+### Biến môi trường Tripota (thêm vào `/opt/ticketvietnam/.env` trên server)
+
+| Biến | Giá trị |
+| --- | --- |
+| `TRIPOTA_BASE_URL` | `https://prod-apihub.tripota.com.vn` |
+| `TRIPOTA_PARTNER_CODE`, `TRIPOTA_USERNAME`, `TRIPOTA_PASSWORD` | Tripota cấp |
+| `TRIPOTA_SYSTEMS` | `VJ,1A` (thêm `TH`, `AK` khi được mở) |
+
+Sau khi sửa `.env`: `cd /opt/ticketvietnam && TAG=$(cat .current_tag) docker compose up -d app`.
+
+### Tạo tài khoản quản trị trên server
+
+```bash
+cd /opt/ticketvietnam
+TAG=$(cat .current_tag) docker compose --profile migrate run --rm -it migrate \
+  node_modules/.bin/tsx src/scripts/create-admin.ts ban@vidu.vn owner
+```
+
+Mật khẩu (ít nhất 12 ký tự) được hỏi hai lần và không hiện trên màn hình. Chạy lại cùng email để đổi mật khẩu; mọi phiên cũ bị đăng xuất.
 
 ## Triển khai
 
