@@ -18,6 +18,7 @@ export type AnomalyType =
   | "ISSUE_UNKNOWN"
   | "ISSUE_FAILED"
   | "ISSUING_STUCK"
+  | "HOLD_PENDING_STUCK"
   | "PAID_NOT_ISSUED"
   | "AMOUNT_MISMATCH"
   | "DOUBLE_PAYMENT";
@@ -27,6 +28,7 @@ export const ANOMALY_LABEL: Record<AnomalyType, string> = {
   ISSUE_UNKNOWN: "Xuất vé chưa rõ kết quả",
   ISSUE_FAILED: "Xuất vé thất bại (khách đã trả tiền)",
   ISSUING_STUCK: "Đang xuất vé quá 10 phút",
+  HOLD_PENDING_STUCK: "Giữ chỗ không rõ kết quả quá 5 phút (có thể còn chỗ giữ trên hãng)",
   PAID_NOT_ISSUED: "Đã trả tiền quá 30 phút chưa xuất vé",
   AMOUNT_MISMATCH: "Số tiền nhận khác tổng đơn",
   DOUBLE_PAYMENT: "Khách trả tiền nhiều lần",
@@ -40,6 +42,8 @@ export type OrderForCheck = {
   paidAmount: number | null;
   paidAt: Date | null;
   issuedAt: Date | null;
+  /** Lúc tạo đơn; cần cho đơn kẹt ở bước giữ chỗ. */
+  createdAt?: Date;
   lastError: string | null;
   paidPayments: number;
 };
@@ -58,6 +62,9 @@ export function findAnomalies(orders: OrderForCheck[], now = new Date()): Anomal
     if (o.status === ORDER_STATUS.issuing && o.issuedAt && now.getTime() - o.issuedAt.getTime() > 10 * 60_000) {
       add(o, "ISSUING_STUCK");
     }
+    if (o.status === ORDER_STATUS.holdPending && o.createdAt && now.getTime() - o.createdAt.getTime() > 5 * 60_000) {
+      add(o, "HOLD_PENDING_STUCK", "App dừng giữa lúc gọi giữ chỗ. Kiểm tra trên Tripota theo tên khách, hủy chỗ nếu có.");
+    }
     if (o.status === ORDER_STATUS.paid && o.paidAt && now.getTime() - o.paidAt.getTime() > 30 * 60_000) {
       add(o, "PAID_NOT_ISSUED");
     }
@@ -70,9 +77,9 @@ export function findAnomalies(orders: OrderForCheck[], now = new Date()): Anomal
 }
 
 // Chuỗi trạng thái viết trực tiếp (không dùng ORDER_STATUS) để tránh vòng import với booking/orders ở cấp module.
-const WATCH = ["REFUND_NEEDED", "ISSUE_UNKNOWN", "ISSUE_FAILED", "ISSUING", "PAID", "ISSUED"];
+const WATCH = ["HOLD_PENDING", "REFUND_NEEDED", "ISSUE_UNKNOWN", "ISSUE_FAILED", "ISSUING", "PAID", "ISSUED"];
 
-const STUCK = ["REFUND_NEEDED", "ISSUE_UNKNOWN", "ISSUE_FAILED", "ISSUING", "PAID"];
+const STUCK = ["HOLD_PENDING", "REFUND_NEEDED", "ISSUE_UNKNOWN", "ISSUE_FAILED", "ISSUING", "PAID"];
 
 /** Nạp các đơn cần soát (đơn có tiền trong 30 ngày gần đây) rồi tìm bất thường. */
 export async function loadAnomalies(now = new Date()): Promise<Anomaly[]> {
@@ -88,6 +95,7 @@ export async function loadAnomalies(now = new Date()): Promise<Anomaly[]> {
       paidAmount: true,
       paidAt: true,
       issuedAt: true,
+      createdAt: true,
       lastError: true,
       _count: { select: { payments: { where: { status: "PAID" } } } },
     },

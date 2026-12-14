@@ -17,6 +17,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "settings.business": "Sửa thông tin doanh nghiệp",
   "settings.invoice": "Sửa cài đặt hóa đơn",
   "order.cancel": "Hủy chỗ giữ",
+  "order.close_stuck": "Đóng đơn kẹt giữ chỗ",
   "order.refresh": "Kiểm tra lại đơn",
   "order.manual_payment": "Xác nhận chuyển khoản",
   "order.approve_issue": "Duyệt xuất vé",
