@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import {
   cancelBooking,
+  issueBooking,
   holdOffer,
   publicMessage,
   retrieveBooking,
@@ -17,6 +18,12 @@ export const ORDER_STATUS = {
   holdFailed: "HOLD_FAILED",
   cancelled: "CANCELLED",
   expired: "EXPIRED",
+  paid: "PAID",
+  issuing: "ISSUING",
+  issued: "ISSUED",
+  issueFailed: "ISSUE_FAILED",
+  issueUnknown: "ISSUE_UNKNOWN",
+  refundNeeded: "REFUND_NEEDED",
 } as const;
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -25,6 +32,12 @@ export const STATUS_LABEL: Record<string, string> = {
   HOLD_FAILED: "Giữ chỗ không thành công",
   CANCELLED: "Đã hủy",
   EXPIRED: "Hết hạn giữ chỗ",
+  PAID: "Đã thanh toán, đang xuất vé",
+  ISSUING: "Đang xuất vé",
+  ISSUED: "Đã xuất vé",
+  ISSUE_FAILED: "Xuất vé lỗi, nhân viên đang xử lý",
+  ISSUE_UNKNOWN: "Đang xác minh xuất vé",
+  REFUND_NEEDED: "Đã nhận tiền nhưng chỗ đã hủy, chờ hoàn tiền",
 };
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -106,15 +119,147 @@ export async function cancelHold(orderId: string, finalStatus: "CANCELLED" | "EX
   }
 }
 
-/** Đọc lại trạng thái từ Tripota; chỗ đã bị hãng hủy thì cập nhật đơn. */
+/**
+ * Đọc lại trạng thái từ Tripota.
+ * - Chỗ đã bị hãng hủy: cập nhật đơn.
+ * - Xuất vé không rõ kết quả: TICKETED thì ghi nhận vé; còn OK (chưa xuất) thì trả về PAID để xuất lại.
+ */
 export async function refreshHold(orderId: string): Promise<void> {
   const order = await db().flightOrder.findUniqueOrThrow({ where: { id: orderId } });
   if (!order.bookingCode) return;
   const r = await retrieveBooking(order.mode, order.system, order.bookingCode);
   const data: Prisma.FlightOrderUpdateInput = { lastError: null };
-  if (r.expiresAt) data.holdExpiresAt = r.expiresAt;
+  if (r.expiresAt && order.status === ORDER_STATUS.held) data.holdExpiresAt = r.expiresAt;
   if (r.bookingStatus === "CANCELED" && order.status === ORDER_STATUS.held) data.status = ORDER_STATUS.cancelled;
+  const uncertain = [ORDER_STATUS.issueUnknown, ORDER_STATUS.issueFailed, ORDER_STATUS.issuing] as string[];
+  if (uncertain.includes(order.status)) {
+    if (r.bookingStatus === "TICKETED") {
+      data.status = ORDER_STATUS.issued;
+      data.issuedAt = order.issuedAt ?? new Date();
+      if (r.tickets.length) data.tickets = r.tickets as unknown as Prisma.InputJsonValue;
+    } else if (r.bookingStatus === "OK") {
+      data.status = ORDER_STATUS.paid;
+    } else {
+      data.lastError = `Trạng thái hãng: ${r.bookingStatus ?? "không rõ"}`;
+    }
+  }
   await db().flightOrder.update({ where: { id: orderId }, data });
+}
+
+// ---- Thanh toán ----
+
+export type PaidResult = "paid" | "already" | "not_found" | "amount_mismatch" | "refund_needed";
+
+/**
+ * Ghi nhận một khoản thanh toán đã được cổng xác nhận (đã kiểm chữ ký).
+ * Chạy được nhiều lần cho cùng giao dịch (IPN gửi lại) mà không ghi trùng.
+ */
+export async function markPaid(
+  paymentSeq: number,
+  amount: number,
+  providerTxnId: string | null,
+  raw: unknown,
+): Promise<PaidResult> {
+  return db().$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({ where: { seq: paymentSeq }, include: { order: true } });
+    if (!payment) return "not_found";
+    if (payment.status === "PAID") return "already";
+    if (Math.round(amount) !== payment.amount) return "amount_mismatch";
+    const now = new Date();
+    const claimed = await tx.payment.updateMany({
+      where: { id: payment.id, status: "PENDING" },
+      data: { status: "PAID", paidAt: now, providerTxnId, raw: raw as Prisma.InputJsonValue },
+    });
+    if (claimed.count === 0) return "already";
+    const order = payment.order;
+    if (order.status === ORDER_STATUS.held) {
+      await tx.flightOrder.update({
+        where: { id: order.id },
+        data: { status: ORDER_STATUS.paid, paidAt: now, paidAmount: amount, lastError: null },
+      });
+      return "paid";
+    }
+    // Tiền về khi chỗ đã hủy/hết hạn, hoặc đơn đã được trả bằng giao dịch khác.
+    await tx.flightOrder.update({
+      where: { id: order.id },
+      data: {
+        status: order.status === ORDER_STATUS.paid || order.status === ORDER_STATUS.issued ? order.status : ORDER_STATUS.refundNeeded,
+        lastError: `Nhận thêm ${amount} VND qua ${payment.provider} (${providerTxnId ?? "?"}) khi đơn ở trạng thái ${order.status}: cần hoàn tiền`,
+      },
+    });
+    return "refund_needed";
+  });
+}
+
+/** Tạo bản ghi thanh toán mới cho đơn đang giữ chỗ. */
+export async function createPayment(orderId: string, provider: string, createdBy?: string) {
+  const order = await db().flightOrder.findUniqueOrThrow({ where: { id: orderId } });
+  if (order.status !== ORDER_STATUS.held) throw new Error("Đơn không ở trạng thái chờ thanh toán.");
+  if (order.holdExpiresAt && order.holdExpiresAt.getTime() - Date.now() < 20 * 60_000) {
+    throw new Error("Chỗ giữ sắp hết hạn, không thể thanh toán. Vui lòng đặt lại.");
+  }
+  return db().payment.create({ data: { orderId, provider, amount: order.totalAmount, createdBy } });
+}
+
+/** Hạn của link thanh toán: 15 phút, và kết thúc trước hạn giữ chỗ 20 phút. */
+export function paymentDeadline(holdExpiresAt: Date | null, now = new Date()): Date {
+  const cap = now.getTime() + 15 * 60_000;
+  return new Date(holdExpiresAt ? Math.min(cap, holdExpiresAt.getTime() - 20 * 60_000) : cap);
+}
+
+// ---- Xuất vé ----
+
+export type IssueGate = { flagOn: boolean; dailyLimit: number; maxAmount: number; issuedToday: number };
+
+/** Lý do chưa được tự xuất vé, hoặc null nếu được xuất. */
+export function issueBlocker(
+  order: { totalAmount: number; issueApprovedBy: string | null },
+  gate: IssueGate,
+): string | null {
+  if (!gate.flagOn) return "Công tắc xuất vé đang tắt";
+  if (order.issueApprovedBy) return null;
+  if (gate.issuedToday >= gate.dailyLimit) return `Đã đủ ${gate.dailyLimit} đơn tự xuất hôm nay, chờ duyệt tay`;
+  if (order.totalAmount > gate.maxAmount) return `Đơn vượt ${gate.maxAmount} VND, chờ duyệt tay`;
+  return null;
+}
+
+/**
+ * Xuất vé cho một đơn đã thanh toán. Nhận đơn bằng cập nhật có điều kiện PAID → ISSUING
+ * để hai tiến trình không cùng xuất một đơn.
+ */
+export async function issueOrder(orderId: string, gate: IssueGate): Promise<string> {
+  const order = await db().flightOrder.findUniqueOrThrow({ where: { id: orderId } });
+  if (order.status !== ORDER_STATUS.paid || !order.bookingCode) return "skip";
+  const blocker = issueBlocker(order, gate);
+  if (blocker) {
+    if (order.lastError !== blocker) await db().flightOrder.update({ where: { id: orderId }, data: { lastError: blocker } });
+    return "blocked";
+  }
+  const claimed = await db().flightOrder.updateMany({
+    where: { id: orderId, status: ORDER_STATUS.paid },
+    // issuedAt ghi từ lúc bắt đầu xuất, để đơn đang xuất cũng được tính vào hạn mức ngày.
+    data: { status: ORDER_STATUS.issuing, lastError: null, issuedAt: new Date() },
+  });
+  if (claimed.count === 0) return "skip";
+  try {
+    const tickets = await issueBooking(order.mode, order.system, order.bookingCode);
+    await db().flightOrder.update({
+      where: { id: orderId },
+      data: { status: ORDER_STATUS.issued, tickets: tickets as unknown as Prisma.InputJsonValue },
+    });
+    return "issued";
+  } catch (err) {
+    // status=false từ Tripota là thất bại chắc chắn; lỗi mạng/hết giờ thì chưa biết vé đã xuất hay chưa.
+    // Chỉ HTTP 200 status=false hoặc 4xx mới chắc chắn chưa xuất; 5xx có thể đã xử lý.
+    const http = (err as { httpStatus?: number | null }).httpStatus;
+    const definite = err instanceof Error && err.name === "TripotaError" && typeof http === "number" && http < 500;
+    await db().flightOrder.update({
+      where: { id: orderId },
+      data: { status: definite ? ORDER_STATUS.issueFailed : ORDER_STATUS.issueUnknown, lastError: describeError(err) },
+    });
+    console.error(`[issue] ${order.code}: ${describeError(err)}`);
+    return definite ? "failed" : "unknown";
+  }
 }
 
 /** Hủy các chỗ giữ sắp hết hạn (trước 15 phút) để không bị hãng phạt hay giữ chỗ ảo. */

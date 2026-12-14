@@ -58,7 +58,8 @@ model FlightOrder {
   id            String    @id @default(uuid())
   /// Mã đơn cho khách, ví dụ TVN7K2Q9P.
   code          String    @unique
-  /// HOLD_PENDING | HELD | HOLD_FAILED | CANCELLED | EXPIRED (sau này: PAID, ISSUED)
+  /// HOLD_PENDING | HELD | HOLD_FAILED | CANCELLED | EXPIRED | PAID | ISSUING | ISSUED
+  /// | ISSUE_FAILED | ISSUE_UNKNOWN | REFUND_NEEDED
   status        String
   /// live | mock
   mode          String
@@ -78,9 +79,46 @@ model FlightOrder {
   /// SHA-256 của mã truy cập trong đường link gửi khách.
   accessHash    String
   lastError     String?
+  paidAmount    Int?
+  paidAt        DateTime?
+  /// Email chủ doanh nghiệp đã duyệt xuất vé vượt hạn mức.
+  issueApprovedBy String?
+  issuedAt      DateTime?
+  /// Số vé trả về từ Tripota.
+  tickets       Json?
+  payments      Payment[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   @@index([status, holdExpiresAt])
   @@index([createdAt])
+}
+
+/// Một lần khách bấm thanh toán. seq dùng làm mã giao dịch gửi cổng (vnp_TxnRef, orderCode của payOS).
+model Payment {
+  id            String      @id @default(uuid())
+  seq           Int         @unique @default(autoincrement())
+  orderId       String
+  order         FlightOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// vnpay | payos | manual | mock
+  provider      String
+  amount        Int
+  /// PENDING | PAID | FAILED
+  status        String      @default("PENDING")
+  providerTxnId String?
+  /// Dữ liệu cổng gửi về (đã kiểm chữ ký), để đối soát.
+  raw           Json?
+  createdBy     String?
+  createdAt     DateTime    @default(now())
+  paidAt        DateTime?
+
+  @@index([orderId])
+}
+
+/// Cài đặt do chủ doanh nghiệp chỉnh trong trang quản trị (hạn mức xuất vé...).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
 }

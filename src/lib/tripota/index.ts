@@ -3,7 +3,7 @@ import { assertDateWindow, describeError, parseTripotaTime, TripotaClient, Tripo
 import { randomBytes } from "node:crypto";
 import { mockHold, mockSearch } from "./mock";
 import { normalizeSearch, offerSecrets, type OfferSecret } from "./normalize";
-import { SYSTEMS, type BookRequest, type FlightOffer, type SearchInput } from "./types";
+import { SYSTEMS, type BookRequest, type FlightOffer, type SearchInput, type Ticket } from "./types";
 
 export { parseTripotaTime, TripotaError } from "./client";
 export type { FlightOffer, SearchInput } from "./types";
@@ -173,9 +173,22 @@ export async function holdOffer(
 }
 
 export async function retrieveBooking(mode: string, system: string, bookingCode: string) {
-  if (mode === "mock") return { bookingStatus: "OK", expiresAt: null as Date | null };
+  if (mode === "mock") return { bookingStatus: "OK", expiresAt: null as Date | null, tickets: [] as Ticket[] };
   const r = await getClient().retrieve(system, bookingCode);
-  return { bookingStatus: r.bookingStatus ?? null, expiresAt: parseTripotaTime(r.expirationDate) };
+  return {
+    bookingStatus: r.bookingStatus ?? null,
+    expiresAt: parseTripotaTime(r.expirationDate),
+    tickets: (r.tickets ?? []) as Ticket[],
+  };
+}
+
+/** Xuất vé (trừ tiền). Chỉ gọi qua issueOrder(). */
+export async function issueBooking(mode: string, system: string, bookingCode: string): Promise<Ticket[]> {
+  if (mode === "mock") {
+    return [{ ticketNumber: `978${Date.now().toString().slice(-10)}`, ticketType: "TKT", ticketStatus: "OPEN" }];
+  }
+  const r = await getClient().issueTicket(system, bookingCode);
+  return (r.tickets ?? []) as Ticket[];
 }
 
 export async function cancelBooking(mode: string, system: string, bookingCode: string): Promise<void> {
