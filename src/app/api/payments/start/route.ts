@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { createPayment, hashAccess, markPaid, paymentDeadline } from "@/lib/booking/orders";
+import { createPayment, hashAccess, paymentDeadline } from "@/lib/booking/orders";
 import { db } from "@/lib/db";
 import { appUrl, providersFor } from "@/lib/payments";
 import { payosConfig, payosCreateLink } from "@/lib/payments/payos";
@@ -38,14 +38,12 @@ export async function POST(request: Request) {
     return Response.json({ error: err instanceof Error ? err.message : "Không tạo được thanh toán." }, { status: 409 });
   }
   const back = `?o=${encodeURIComponent(code)}&t=${encodeURIComponent(token)}`;
-  const orderUrl = `/ve-may-bay/don/${code}?t=${encodeURIComponent(token)}`;
   const now = new Date();
   const deadline = paymentDeadline(order.holdExpiresAt, now);
 
   try {
     if (provider === "mock") {
-      await markPaid(payment.seq, payment.amount, `MOCK${payment.seq}`, { mock: true });
-      return Response.json({ url: `${orderUrl}&pay=success` });
+      return Response.json({ url: `/ve-may-bay/thanh-toan-thu?p=${payment.seq}&o=${encodeURIComponent(code)}&t=${encodeURIComponent(token)}` });
     }
     if (provider === "vnpay") {
       const url = vnpayPaymentUrl(vnpayConfig()!, {

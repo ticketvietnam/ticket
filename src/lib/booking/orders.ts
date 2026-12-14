@@ -10,6 +10,7 @@ import {
   type StoredOffer,
 } from "@/lib/tripota";
 import { describeError } from "@/lib/tripota/client";
+import { mockScenario } from "@/lib/tripota/mock";
 import { enqueueOrderEmail } from "@/lib/email/outbox";
 import { raiseAlert } from "@/lib/ops/alerts";
 import type { EmailKind } from "@/lib/email/templates";
@@ -89,7 +90,8 @@ export async function createHold(
   });
 
   try {
-    const result = await holdOffer(entry, { ...toTripotaContacts(contact), passengers: toTripotaPassengers(passengers) });
+    const scenario = entry.mode === "mock" ? mockScenario(contact.email) : null;
+    const result = await holdOffer(entry, { ...toTripotaContacts(contact), passengers: toTripotaPassengers(passengers) }, scenario);
     await db().flightOrder.update({
       where: { id: order.id },
       data: {
@@ -132,7 +134,7 @@ export async function cancelHold(orderId: string, finalStatus: "CANCELLED" | "EX
 export async function refreshHold(orderId: string): Promise<void> {
   const order = await db().flightOrder.findUniqueOrThrow({ where: { id: orderId } });
   if (!order.bookingCode) return;
-  const r = await retrieveBooking(order.mode, order.system, order.bookingCode);
+  const r = await retrieveBooking(order.mode, order.system, order.bookingCode, order.mode === "mock" ? mockScenario(order.contactEmail) : null);
   const data: Prisma.FlightOrderUpdateInput = { lastError: null };
   if (r.expiresAt && order.status === ORDER_STATUS.held) data.holdExpiresAt = r.expiresAt;
   if (r.bookingStatus === "CANCELED" && order.status === ORDER_STATUS.held) data.status = ORDER_STATUS.cancelled;
@@ -246,9 +248,13 @@ export type IssueGate = { flagOn: boolean; dailyLimit: number; maxAmount: number
 
 /** Lý do chưa được tự xuất vé, hoặc null nếu được xuất. */
 export function issueBlocker(
-  order: { totalAmount: number; issueApprovedBy: string | null },
+  order: { totalAmount: number; issueApprovedBy: string | null; mode?: string; contactEmail?: string },
   gate: IssueGate,
 ): string | null {
+  // Đơn dữ liệu mẫu không gọi Tripota, không mất tiền: xuất vé mẫu ngay, không cần công tắc hay hạn mức.
+  if (order.mode === "mock") {
+    return mockScenario(order.contactEmail) === "giu-trangthai" ? "Đơn mẫu giữ nguyên trạng thái" : null;
+  }
   if (!gate.flagOn) return "Công tắc xuất vé đang tắt";
   if (order.issueApprovedBy) return null;
   if (gate.issuedToday >= gate.dailyLimit) return `Đã đủ ${gate.dailyLimit} đơn tự xuất hôm nay, chờ duyệt tay`;
@@ -275,7 +281,10 @@ export async function issueOrder(orderId: string, gate: IssueGate): Promise<stri
   });
   if (claimed.count === 0) return "skip";
   try {
-    const tickets = await issueBooking(order.mode, order.system, order.bookingCode);
+    const tickets =
+      order.mode === "mock"
+        ? await issueBooking(order.mode, order.system, order.bookingCode, mockScenario(order.contactEmail), order.passengers as PassengerInput[])
+        : await issueBooking(order.mode, order.system, order.bookingCode);
     await db().flightOrder.update({
       where: { id: orderId },
       data: { status: ORDER_STATUS.issued, tickets: tickets as unknown as Prisma.InputJsonValue },
@@ -299,7 +308,12 @@ export async function issueOrder(orderId: string, gate: IssueGate): Promise<stri
 /** Hủy các chỗ giữ sắp hết hạn (trước 15 phút) để không bị hãng phạt hay giữ chỗ ảo. */
 export async function expireHolds(now = new Date(), marginMs = 15 * 60_000): Promise<number> {
   const due = await db().flightOrder.findMany({
-    where: { status: ORDER_STATUS.held, holdExpiresAt: { lte: new Date(now.getTime() + marginMs) } },
+    where: {
+      status: ORDER_STATUS.held,
+      holdExpiresAt: { lte: new Date(now.getTime() + marginMs) },
+      // Đơn mẫu tạo bằng lệnh seed giữ nguyên trạng thái để UX/UI xem.
+      NOT: { mode: "mock", contactEmail: { contains: "giu-trangthai" } },
+    },
     select: { id: true, code: true },
     take: 50,
   });

@@ -101,6 +101,28 @@ Mỗi bước của đơn xếp một email vào hộp thư đi (bảng `EmailOu
 - Worker `check-alerts` chạy mỗi 5 phút, báo Telegram mỗi (đơn, loại) một lần (bảng `Alert`). Cổng báo sai số tiền cũng tạo cảnh báo.
 - Cần `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`; thiếu thì chỉ ghi log.
 
+## Dữ liệu mẫu (khi chưa có Tripota, cổng thanh toán, Resend, Telegram)
+
+Đặt `TRIPOTA_MODE=mock` trong `.env` (server: `/opt/ticketvietnam/.env`, giữ nguyên các khóa `TRIPOTA_*`), khởi động lại `app` và `worker`. Bỏ dòng này khi Tripota đã whitelist IP. Trang `/quan-tri/du-lieu-mau` tóm tắt mọi thứ dưới đây.
+
+- **Tìm chuyến mẫu**: nhiều hãng (VJ trên hệ VJ; VN, QH, VU trên hệ 1A), giờ bay rải trong ngày, giá theo quãng đường, ngày cuối tuần và ngày gần, hạng rẻ không hoàn và không ký gửi, chuyến ít chỗ, chuyến hết chỗ (bị lọc). Quốc tế (SGN–ICN, HAN–BKK...) có chuyến nối và cần hộ chiếu. Cùng chặng, cùng ngày luôn ra cùng kết quả. Lựa chọn thứ hai của mỗi hệ đổi giá khi kiểm tra lại.
+- **Tình huống lỗi**: email người liên hệ chứa `giucho-loi` (giữ chỗ lỗi), `hethan-som` (giữ chỗ 40 phút), `xuatve-loi` (xuất vé lỗi), `xuatve-chuaro` (xuất vé không rõ, bấm Kiểm tra sẽ thấy đã xuất). Ví dụ `an+xuatve-loi@vidu.vn`.
+- **Cổng thanh toán thử** `/ve-may-bay/thanh-toan-thu`: chọn thành công, thất bại hoặc khách hủy. Chỉ đơn dữ liệu mẫu dùng được; cổng thật (VNPay, payOS) chỉ hiện với đơn mẫu khi là đơn nội bộ và công tắc `payment.live` tắt, nên khách không bao giờ trả tiền thật cho chỗ không có thật.
+- **Xuất vé mẫu**: đơn mẫu tự xuất vé mẫu sau khi thanh toán, không cần công tắc `tripota.issue` và không tính vào hạn mức.
+- **Hộp thư** `/quan-tri/hop-thu`: xem nội dung mọi email và cảnh báo Telegram hệ thống đã tạo, kể cả khi chưa có Resend/Telegram.
+- **12 đơn mẫu đủ trạng thái** (mã `TVNMAU01`–`TVNMAU12`, đơn nội bộ, email ở `example.com` không bao giờ được gửi, worker không đụng tới):
+
+  ```bash
+  pnpm seed:demo            # máy lập trình viên; thêm --xoa để chỉ xóa
+  # server
+  cd /opt/ticketvietnam
+  TAG=$(cat .current_tag) docker compose --profile migrate run --rm migrate \
+    node_modules/.bin/tsx src/scripts/seed-demo.ts
+  ```
+
+  Lệnh in đường link trang đơn của từng trạng thái. Ở `/quan-tri/don-hang` mỗi đơn có link "xem như khách".
+- **Du thuyền và tham quan**: dữ liệu mẫu ở `src/lib/catalog/sample.ts` (tên giả, giá minh họa), xem trước tại `/quan-tri/du-lieu-mau`, chưa hiện cho khách.
+
 ## Triển khai
 
 Mỗi lần gộp vào `main`: kiểm tra → build hai image gắn nhãn mã commit → (khi đã bật) SSH vào server chạy `deploy/deploy.sh`, script này sao lưu cơ sở dữ liệu, migrate, chạy bản mới, kiểm tra `/api/health` và tự quay về bản trước nếu lỗi.

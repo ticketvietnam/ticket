@@ -1,6 +1,5 @@
 import { flagOn } from "@/lib/flag-store";
 import { FLAGS } from "@/lib/flags";
-import { tripotaMode } from "@/lib/tripota";
 import { payosConfig } from "./payos";
 import { vnpayConfig } from "./vnpay";
 
@@ -9,26 +8,29 @@ export type Provider = "vnpay" | "payos" | "mock";
 export const PROVIDER_LABEL: Record<Provider, string> = {
   vnpay: "Thẻ ATM, Visa/Master, QR (VNPay)",
   payos: "Chuyển khoản qua mã VietQR (payOS)",
-  mock: "Thanh toán thử (dữ liệu mẫu)",
+  mock: "Cổng thanh toán thử (dữ liệu mẫu, không mất tiền)",
 };
 
-/** Cổng đã cấu hình. "mock" chỉ có khi Tripota đang chạy dữ liệu mẫu. */
+/** Cổng thật đã cấu hình khóa. */
 export function configuredProviders(): Provider[] {
   const list: Provider[] = [];
   if (vnpayConfig()) list.push("vnpay");
   if (payosConfig()) list.push("payos");
-  if (tripotaMode() === "mock") list.push("mock");
   return list;
 }
 
 /**
- * Cổng khách được dùng cho một đơn. Khi công tắc payment.live tắt, chỉ đơn nội bộ
- * (đặt bằng tài khoản quản trị) được thanh toán, để thử với sandbox hoặc số tiền nhỏ.
+ * Cổng khách được dùng cho một đơn.
+ * - Đơn thật: khi công tắc payment.live tắt, chỉ đơn nội bộ (đặt bằng tài khoản quản trị) được
+ *   thanh toán, để thử với sandbox hoặc số tiền nhỏ.
+ * - Đơn dữ liệu mẫu: luôn có cổng thanh toán thử. Cổng thật chỉ hiện cho đơn nội bộ khi payment.live
+ *   tắt (đang thử khóa sandbox), để khách không bao giờ trả tiền thật cho chỗ không có thật.
  */
-export async function providersFor(order: { isInternal: boolean }): Promise<Provider[]> {
-  const list = configuredProviders();
-  if (order.isInternal || (await flagOn(FLAGS.paymentLive))) return list;
-  return list.filter((p) => p === "mock");
+export async function providersFor(order: { isInternal: boolean; mode?: string }): Promise<Provider[]> {
+  const live = await flagOn(FLAGS.paymentLive);
+  if (order.mode === "mock") return [...(order.isInternal && !live ? configuredProviders() : []), "mock"];
+  if (order.isInternal || live) return configuredProviders();
+  return [];
 }
 
 export { appUrl } from "@/lib/app-url";

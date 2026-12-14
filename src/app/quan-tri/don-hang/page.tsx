@@ -61,6 +61,15 @@ async function OrderList() {
             <tr key={o.id} className="border-t border-black/10 align-top">
               <td className="py-2">
                 <div className="font-mono">{o.code}</div>
+                {o.accessToken && (
+                  <Link
+                    href={`/ve-may-bay/don/${o.code}?t=${encodeURIComponent(o.accessToken)}`}
+                    className="text-xs underline"
+                    target="_blank"
+                  >
+                    xem như khách
+                  </Link>
+                )}
                 <div className="text-xs text-muted">
                   {o.system} {o.bookingCode ?? ""} {o.mode === "mock" ? "· mẫu" : ""} {o.isInternal ? "· nội bộ" : ""}
                 </div>
