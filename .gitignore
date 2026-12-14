@@ -43,3 +43,7 @@ next-env.d.ts
 
 # prisma
 /src/generated
+
+# Kiểm thử trình duyệt
+/test-results/
+/playwright-report/

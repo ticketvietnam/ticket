@@ -38,6 +38,17 @@ DATABASE_URL=$TEST_DATABASE_URL pnpm db:deploy
 pnpm test:db     # xóa trắng mọi bảng của tvn_test trước mỗi test; từ chối DB không có chữ "test"
 ```
 
+Kiểm thử trình duyệt (Playwright) trên bản build thật với dữ liệu mẫu Tripota, CI chạy sau bước build:
+
+```bash
+createdb -h localhost -U tvn tvn_e2e
+pnpm exec playwright install chromium   # lần đầu
+pnpm build
+E2E_DATABASE_URL=postgresql://tvn:tvn@localhost:5432/tvn_e2e pnpm e2e
+```
+
+`e2e/serve.mjs` xóa trắng DB e2e (migrate, bật công tắc tìm/giữ chỗ, tạo một tài khoản chủ chỉ dùng cho kiểm thử) rồi chạy `.next/standalone/server.js` ở cổng 3200. Bộ test gồm luồng đặt vé đầy đủ (tìm bằng ô gợi ý → lọc → chọn → nhập khách → giữ chỗ → thanh toán thử → tra cứu đơn → quản trị thấy đơn), link tìm kiếm chia sẻ, và kiểm tra nhanh các trang công khai trên máy tính và điện thoại (mở được, không tràn ngang, 404, noindex, header bảo mật, quản trị bắt đăng nhập). Lỗi trên CI thì tải báo cáo `playwright-report` trong mục Artifacts của lần chạy.
+
 ## Quy tắc an toàn với Tripota
 
 - Không bao giờ gọi `book` với `autoIssue=true`. Chỉ `issueticket` mới trừ tiền, và chỉ gọi sau khi thanh toán đã được xác nhận qua IPN, khi công tắc `tripota.issue` đang bật.

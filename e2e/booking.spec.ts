@@ -1,0 +1,87 @@
+import { expect, test } from "@playwright/test";
+import { daysFromNow, E2E_ADMIN } from "./fixtures";
+
+/**
+ * Luồng chính trên dữ liệu mẫu: tìm → chọn → nhập khách → giữ chỗ → thanh toán thử →
+ * tra cứu lại đơn → quản trị thấy đơn. Không gọi Tripota hay cổng thanh toán thật.
+ */
+test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấy đơn", async ({ page }) => {
+  const email = `khach-${Date.now()}@vidu.vn`;
+
+  // 1. Tìm chuyến bằng ô gợi ý sân bay.
+  await page.goto("/ve-may-bay");
+  const from = page.getByRole("combobox", { name: "Điểm đi" });
+  await from.click();
+  await from.fill("ha noi");
+  await page.getByRole("option", { name: /Hà Nội/ }).first().click();
+  const to = page.getByRole("combobox", { name: "Điểm đến" });
+  await to.click();
+  await to.fill("sai gon");
+  await page.keyboard.press("Enter");
+  await expect(from).toHaveValue("Hà Nội (HAN)");
+  await expect(to).toHaveValue("TP. Hồ Chí Minh (SGN)");
+  await page.getByLabel("Ngày đi").fill(daysFromNow(21));
+  await page.getByRole("button", { name: "Tìm chuyến" }).click();
+
+  await expect(page).toHaveURL(/tu=HAN&den=SGN/);
+  await expect(page.getByText(/lựa chọn/)).toBeVisible();
+  await expect(page.getByText("Đang hiển thị dữ liệu mẫu")).toBeVisible();
+
+  // Bộ lọc: chỉ bay thẳng không làm mất hết kết quả.
+  await page.getByLabel("Chỉ bay thẳng").check();
+  await expect(page.getByRole("link", { name: "Chọn" }).first()).toBeVisible();
+
+  // 2. Chọn chuyến rẻ nhất.
+  await page.getByRole("link", { name: "Chọn" }).first().click();
+  await expect(page).toHaveURL(/\/ve-may-bay\/dat-cho/);
+  await expect(page.getByRole("heading", { name: "Thông tin hành khách" })).toBeVisible();
+
+  // 3. Nhập người liên hệ, hành khách; phải tích đồng ý mới giữ chỗ được.
+  await page.locator('input[name="c.name"]').fill("Nguyen Van An");
+  await page.locator('input[name="c.phone"]').fill("0912345678");
+  await page.locator('input[name="c.email"]').fill(email);
+  await page.locator('input[name="p0.surname"]').fill("NGUYEN");
+  await page.locator('input[name="p0.givenName"]').fill("VAN AN");
+  await page.getByRole("button", { name: "Giữ chỗ" }).click();
+  await expect(page).toHaveURL(/\/ve-may-bay\/dat-cho/);
+  await page.locator('input[name="acceptTerms"]').check();
+  await page.getByRole("button", { name: "Giữ chỗ" }).click();
+
+  // 4. Trang đơn: đã giữ chỗ, có nút thanh toán thử.
+  await expect(page).toHaveURL(/\/ve-may-bay\/don\/TVN\w+\?t=/, { timeout: 20_000 });
+  const heading = await page.getByRole("heading", { level: 1 }).textContent();
+  const code = heading!.replace("Đơn ", "").trim();
+  expect(code).toMatch(/^TVN/);
+  await page.getByRole("button", { name: /Cổng thanh toán thử/ }).click();
+
+  // 5. Cổng thử: thanh toán thành công rồi quay lại trang đơn.
+  await expect(page).toHaveURL(/thanh-toan-thu/);
+  await page.getByRole("button", { name: "Thanh toán thành công" }).click();
+  await expect(page).toHaveURL(new RegExp(`/ve-may-bay/don/${code}`));
+  await expect(page.getByText("Đã nhận thanh toán")).toBeVisible();
+
+  // 6. Khách tra cứu lại đơn bằng mã + email.
+  await page.context().clearCookies();
+  await page.goto("/tra-cuu-don");
+  await page.locator('input[name="code"]').fill(code);
+  await page.locator('input[name="email"]').fill(email);
+  await page.getByRole("button", { name: "Tra cứu" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Đơn ${code}`);
+
+  // 7. Quản trị đăng nhập, thấy đơn, nhật ký ghi lần đăng nhập.
+  await page.goto("/quan-tri/dang-nhap");
+  await page.locator('input[name="email"]').fill(E2E_ADMIN.email);
+  await page.locator('input[name="password"]').fill(E2E_ADMIN.password);
+  await page.locator("form button").click();
+  await expect(page).toHaveURL(/\/quan-tri$/);
+  await page.goto("/quan-tri/don-hang");
+  await expect(page.getByText(code)).toBeVisible();
+});
+
+test("link tìm kiếm chia sẻ được và giữ cách sắp xếp", async ({ page }) => {
+  await page.goto(`/ve-may-bay?tu=SGN&den=DAD&di=${daysFromNow(30)}&nl=2&sx=duration`);
+  await expect(page.getByText(/lựa chọn/)).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Điểm đi" })).toHaveValue("TP. Hồ Chí Minh (SGN)");
+  await expect(page.locator("section select").first()).toHaveValue("duration");
+  await expect(page.getByRole("heading", { name: /Đà Nẵng \(DAD\)/ })).toContainText("2 khách");
+});
