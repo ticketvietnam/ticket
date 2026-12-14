@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Công tắc tính năng bật/tắt trong trang quản trị (thay cho môi trường staging).
+model FeatureFlag {
+  key       String   @id
+  enabled   Boolean  @default(false)
+  note      String?
+  updatedAt DateTime @updatedAt
+}
+
+/// Nhật ký mỗi lệnh gọi Tripota. Không bao giờ lưu khóa hay token.
+model TripotaCallLog {
+  id          String   @id @default(uuid())
+  command     String
+  bookingCode String?
+  ok          Boolean
+  durationMs  Int
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([bookingCode])
+}

@@ -1,0 +1,14 @@
+# Chỉ dùng trên máy lập trình viên: một PostgreSQL cục bộ.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tvn
+      POSTGRES_USER: tvn
+      POSTGRES_PASSWORD: tvn
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

@@ -1,0 +1,53 @@
+# Chạy trên server Plesk tại /opt/ticketvietnam (cùng thư mục với .env và deploy.sh).
+# TAG được deploy.sh đặt bằng mã commit. Ứng dụng chỉ mở cổng trên 127.0.0.1,
+# nginx của Plesk chuyển ticket.vivagotravel.com vào cổng 3000.
+x-image-app: &image-app ghcr.io/nextstepsservice/ticketvietnam-app:${TAG:?TAG chưa đặt}
+x-image-tools: &image-tools ghcr.io/nextstepsservice/ticketvietnam-tools:${TAG:?TAG chưa đặt}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    image: *image-tools
+    profiles: ["migrate"]
+    env_file: .env
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    image: *image-app
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"
+    mem_limit: 1536m
+    cpus: 1.0
+    depends_on:
+      db: { condition: service_healthy }
+
+  worker:
+    image: *image-tools
+    restart: unless-stopped
+    env_file: .env
+    command: ["node_modules/.bin/tsx", "src/worker/index.ts"]
+    mem_limit: 768m
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:

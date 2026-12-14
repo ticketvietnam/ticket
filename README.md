@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ticketvietnam
 
-## Getting Started
+Bán vé máy bay (qua Tripota Flight Hub), du thuyền và vé tham quan. Mỗi phân hệ độc lập tại `/ve-may-bay`, `/du-thuyen`, `/tham-quan`, cuối trang có dải liên kết nhỏ sang phân hệ khác.
 
-First, run the development server:
+Hệ thống chạy thật ngay từ đầu trên `ticket.vivagotravel.com` (server Plesk), sau đó chuyển sang `ticketvietnam.vn`. Không có môi trường dev hay staging trên server: tính năng mới lên server ở trạng thái tắt và được bật bằng công tắc trong bảng `FeatureFlag` (xem `src/lib/flags.ts`).
+
+## Thành phần
+
+| Thành phần | Công nghệ | Ghi chú |
+| --- | --- | --- |
+| Web khách, quản trị, API | Next.js 16 (App Router, `output: standalone`) | Image `ticketvietnam-app` |
+| Cơ sở dữ liệu | PostgreSQL 17 + Prisma 7 (`@prisma/adapter-pg`) | Container `db` trên server |
+| Việc chạy nền | pg-boss 12 (`src/worker`) | Image `ticketvietnam-tools`, dùng chung để chạy migrate |
+| CI/CD | GitHub Actions + GitHub Container Registry | `.github/workflows/ci.yml` |
+
+## Chạy trên máy lập trình viên
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env
+docker compose up -d          # PostgreSQL cục bộ
+pnpm install
+pnpm db:migrate               # tạo bảng
+pnpm dev                      # http://localhost:3000
+pnpm worker                   # worker, ở cửa sổ khác
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Kiểm tra trước khi mở pull request: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quy tắc an toàn với Tripota
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Không bao giờ gọi `book` với `autoIssue=true`. Chỉ `issueticket` mới trừ tiền, và chỉ gọi sau khi thanh toán đã được xác nhận qua IPN, khi công tắc `tripota.issue` đang bật.
+- Mỗi lệnh gọi Tripota ghi một dòng `TripotaCallLog`; không ghi khóa hay token.
+- Khóa Tripota chỉ nằm trong `.env` trên server, không bao giờ vào repo.
 
-## Learn More
+## Triển khai
 
-To learn more about Next.js, take a look at the following resources:
+Mỗi lần gộp vào `main`: kiểm tra → build hai image gắn nhãn mã commit → (khi đã bật) SSH vào server chạy `deploy/deploy.sh`, script này sao lưu cơ sở dữ liệu, migrate, chạy bản mới, kiểm tra `/api/health` và tự quay về bản trước nếu lỗi.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Chuẩn bị server một lần
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Tạo thư mục `/opt/ticketvietnam`, chép `deploy/.env.example` thành `/opt/ticketvietnam/.env`, đặt mật khẩu ngẫu nhiên, `chmod 600 .env`.
+2. Tạo user `deploy` thuộc nhóm `docker`, chủ sở hữu `/opt/ticketvietnam`, đăng nhập bằng khóa SSH riêng cho GitHub Actions.
+3. Trong Plesk, mục **Apache & nginx Settings** của `ticket.vivagotravel.com`: tắt proxy mode, thêm vào *Additional nginx directives*:
 
-## Deploy on Vercel
+   ```nginx
+   location / {
+       proxy_pass http://127.0.0.1:3000;
+       proxy_http_version 1.1;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_set_header Upgrade $http_upgrade;
+       proxy_set_header Connection "upgrade";
+   }
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. **Scheduled Tasks** của Plesk: chạy `/opt/ticketvietnam/backup.sh` lúc 02:00 hằng ngày.
+5. Lưu ý: mỗi lần bấm *Apply* trong tường lửa Plesk, quy tắc mạng của Docker bị xóa. Sau đó phải khởi động lại Docker (Tools & Settings → Services).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Bật triển khai tự động
+
+Trong GitHub → Settings → Secrets and variables → Actions:
+
+| Loại | Tên | Giá trị |
+| --- | --- | --- |
+| Secret | `DEPLOY_HOST` | `178.128.57.164` |
+| Secret | `DEPLOY_USER` | `deploy` |
+| Secret | `DEPLOY_SSH_KEY` | khóa riêng SSH của user `deploy` |
+| Secret | `DEPLOY_KNOWN_HOSTS` | kết quả `ssh-keyscan 178.128.57.164` |
+| Variable | `DEPLOY_ENABLED` | `true` |
