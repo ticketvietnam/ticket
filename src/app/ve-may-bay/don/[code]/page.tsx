@@ -8,6 +8,7 @@ import { PROVIDER_LABEL, providersFor } from "@/lib/payments";
 import type { Ticket } from "@/lib/tripota/types";
 import type { PassengerInput } from "@/lib/booking/passengers";
 import { db } from "@/lib/db";
+import { AfterSales, CancelHold } from "./AfterSales";
 import type { FlightOffer } from "@/lib/tripota/types";
 
 export const metadata: Metadata = { title: "Đơn vé máy bay", robots: { index: false } };
@@ -98,6 +99,7 @@ async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]
           ) : (
             <p className="mt-2 text-sm text-muted">Thanh toán trực tuyến chưa mở.</p>
           ))}
+        {order.status === "HELD" && <CancelHold code={order.code} token={token} />}
         {(order.status === "PAID" || order.status === "ISSUING") && (
           <p className="mt-2 text-sm">Đã nhận thanh toán. Vé thường được xuất trong vài phút, tải lại trang để xem số vé.</p>
         )}
@@ -126,6 +128,8 @@ async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]
         </ul>
         <p className="mt-2 text-muted">Liên hệ: {order.contactName} · {order.contactEmail} · {order.contactPhone}</p>
       </section>
+
+      <AfterSales order={order} token={token} />
     </>
   );
 }

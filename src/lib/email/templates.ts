@@ -98,3 +98,24 @@ export function renderOrderEmail(kind: EmailKind, order: OrderForEmail, link: st
   const text = `${hello}\n\n${intro[kind]}\n${parts.map((p) => p.text).join("")}${cta.text}\n-- ticketvietnam`;
   return { subject: subject[kind], html, text };
 }
+
+export type Notice = { subject: string; intro: string; lines?: { title: string; items: string[] }[]; cta?: string };
+
+/** Email thông báo chung (yêu cầu đổi/hoàn, hoàn tiền...), cùng khung với email đơn. */
+export function renderNoticeEmail(order: Pick<OrderForEmail, "contactName">, notice: Notice, link: string | null): RenderedEmail {
+  const hello = `Chào ${order.contactName},`;
+  const parts = (notice.lines ?? []).map((l) => block(l.title, l.items));
+  const label = notice.cta ?? "Xem đơn";
+  const cta = link
+    ? {
+        html: `<p style="margin:20px 0"><a href="${escapeHtml(link)}" style="background:#0b63ce;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${escapeHtml(label)}</a></p>`,
+        text: `\n${label}: ${link}\n`,
+      }
+    : { html: "", text: "" };
+  const html = `<!doctype html><html lang="vi"><body style="font-family:Arial,sans-serif;color:#171717;max-width:560px;margin:auto;padding:16px">
+<p>${escapeHtml(hello)}</p><p>${escapeHtml(notice.intro)}</p>${parts.map((p) => p.html).join("")}${cta.html}
+<p style="color:#6b7280;font-size:12px;margin-top:24px">Email tự động từ ticketvietnam.</p>
+</body></html>`;
+  const text = `${hello}\n\n${notice.intro}\n${parts.map((p) => p.text).join("")}${cta.text}\n-- ticketvietnam`;
+  return { subject: notice.subject, html, text };
+}

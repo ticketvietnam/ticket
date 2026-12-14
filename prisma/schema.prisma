@@ -59,7 +59,7 @@ model FlightOrder {
   /// Mã đơn cho khách, ví dụ TVN7K2Q9P.
   code          String    @unique
   /// HOLD_PENDING | HELD | HOLD_FAILED | CANCELLED | EXPIRED | PAID | ISSUING | ISSUED
-  /// | ISSUE_FAILED | ISSUE_UNKNOWN | REFUND_NEEDED
+  /// | ISSUE_FAILED | ISSUE_UNKNOWN | REFUND_NEEDED | REFUNDED
   status        String
   /// live | mock
   mode          String
@@ -88,8 +88,12 @@ model FlightOrder {
   issuedAt      DateTime?
   /// Số vé trả về từ Tripota.
   tickets       Json?
+  /// Tổng tiền đã hoàn cho khách (VND).
+  refundedAmount Int      @default(0)
   payments      Payment[]
   emails        EmailOutbox[]
+  serviceRequests ServiceRequest[]
+  refunds       Refund[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -164,4 +168,56 @@ model Alert {
   sentAt    DateTime?
 
   @@index([status, createdAt])
+}
+
+/// Yêu cầu sau bán của khách: hoàn vé, đổi vé, sửa thông tin, khác.
+/// OPEN → QUOTED (nhân viên báo phí) → ACCEPTED (khách đồng ý) → DONE; hoặc REJECTED / CANCELLED.
+model ServiceRequest {
+  id            String      @id @default(uuid())
+  orderId       String
+  order         FlightOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// REFUND | CHANGE | CORRECTION | OTHER
+  kind          String
+  /// OPEN | QUOTED | ACCEPTED | DONE | REJECTED | CANCELLED
+  status        String      @default("OPEN")
+  customerNote  String
+  /// Báo phí. Hoàn: tiền hãng hoàn (trước phí). Đổi/sửa: chênh lệch giá vé.
+  airlineAmount Int?
+  airlineFee    Int?
+  serviceFee    Int?
+  /// Hoàn: số tiền hoàn cho khách. Đổi/sửa: số tiền khách phải trả thêm.
+  quoteAmount   Int?
+  quoteNote     String?
+  quoteExpiresAt DateTime?
+  /// Ghi chú gửi khách khi từ chối hoặc hoàn tất.
+  resultNote    String?
+  handledBy     String?
+  refunds       Refund[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  quotedAt      DateTime?
+  acceptedAt    DateTime?
+  closedAt      DateTime?
+
+  @@index([status, createdAt])
+  @@index([orderId])
+}
+
+/// Một lần hoàn tiền cho khách (chuyển khoản hoặc hoàn qua cổng), do chủ doanh nghiệp ghi nhận.
+model Refund {
+  id         String          @id @default(uuid())
+  orderId    String
+  order      FlightOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  requestId  String?
+  request    ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  amount     Int
+  /// bank | vnpay | payos | other
+  method     String
+  reference  String
+  note       String?
+  createdBy  String
+  createdAt  DateTime        @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
 }

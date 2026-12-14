@@ -22,6 +22,9 @@ export default function OrdersPage() {
         <Link href="/quan-tri" className="underline">← Quản trị</Link>
       </p>
       <h1 className="mt-2 text-2xl font-semibold">Đơn vé máy bay</h1>
+      <p className="mt-1 text-sm">
+        Hoàn tiền, xuất vé lỗi và yêu cầu của khách: <Link href="/quan-tri/yeu-cau" className="underline">Đổi/hoàn vé</Link>
+      </p>
       <Suspense fallback={<p className="mt-6 text-muted">Đang tải...</p>}>
         <OrderList />
       </Suspense>
@@ -86,7 +89,10 @@ async function OrderList() {
                 {o.contactName}
                 <div className="text-xs text-muted">{o.contactPhone}</div>
               </td>
-              <td>{vnd.format(o.totalAmount)}</td>
+              <td>
+                {vnd.format(o.totalAmount)}
+                {o.refundedAmount > 0 && <div className="text-xs text-muted">đã hoàn {vnd.format(o.refundedAmount)}</div>}
+              </td>
               <td>
                 {STATUS_LABEL[o.status] ?? o.status}
                 {o.lastError && <div className="max-w-xs text-xs text-red-700">{o.lastError}</div>}
@@ -95,7 +101,7 @@ async function OrderList() {
               <td className="text-xs">
                 {o.emails.map((e) => (
                   <div key={e.id} title={e.lastError ?? (e.sentAt ? fmt.format(e.sentAt) : "")}>
-                    {EMAIL_KIND[e.kind] ?? e.kind}:{" "}
+                    {EMAIL_KIND[e.kind] ?? (e.kind.startsWith("req:") ? "Yêu cầu đổi/hoàn" : e.kind.startsWith("refund:") ? "Đã hoàn tiền" : e.kind)}:{" "}
                     <span className={e.status === "FAILED" ? "text-red-700" : e.status === "SENT" ? "text-green-700" : "text-muted"}>
                       {EMAIL_STATUS[e.status] ?? e.status}
                     </span>

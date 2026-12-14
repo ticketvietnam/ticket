@@ -169,3 +169,10 @@ Trong GitHub → Settings → Secrets and variables → Actions:
 | Secret | `DEPLOY_SSH_KEY` | khóa riêng SSH của user `deploy` |
 | Secret | `DEPLOY_KNOWN_HOSTS` | kết quả `ssh-keyscan 178.128.57.164` |
 | Variable | `DEPLOY_ENABLED` | `true` |
+
+## Sau bán: tra cứu đơn, đổi/hoàn vé, hoàn tiền
+
+- `/tra-cuu-don`: khách nhập mã đơn + email để mở lại trang đơn (giới hạn 5 lần/10 phút mỗi IP, sai gì cũng cùng một thông báo).
+- Trang đơn: khách tự hủy chỗ đang giữ; đơn đã xuất vé gửi yêu cầu hoàn vé, đổi chuyến, sửa thông tin hoặc yêu cầu khác; đồng ý/hủy báo phí (hiệu lực 24 giờ).
+- `/quan-tri/yeu-cau`: nhân viên báo phí (hoàn: hãng hoàn − phí hãng − phí DV; đổi: chênh lệch + phí hãng + phí DV), từ chối có lý do, hoàn tất đổi/sửa; chủ ghi nhận hoàn tiền (không vượt tổng đã thu, khóa dòng đơn khi ghi), thử xuất lại hoặc chuyển đơn xuất vé lỗi sang hoàn tiền.
+- Bước làm với hãng (hoàn/đổi trên Tripota hoặc cổng hãng) vẫn làm tay; hệ thống giữ trạng thái, số tiền, email cho khách và cảnh báo Telegram.
