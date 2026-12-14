@@ -107,7 +107,7 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
           USER: ${{ secrets.DEPLOY_USER }}
         run: |
-          scp -i ~/.ssh/id_deploy deploy/docker-compose.yml deploy/deploy.sh deploy/backup.sh "$USER@$HOST:/opt/ticketvietnam/"
+          scp -i ~/.ssh/id_deploy deploy/docker-compose.yml deploy/deploy.sh deploy/backup.sh deploy/restore-check.sh "$USER@$HOST:/opt/ticketvietnam/"
       - name: Đăng nhập GHCR trên server và triển khai
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}

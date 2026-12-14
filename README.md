@@ -156,7 +156,14 @@ Mỗi lần gộp vào `main`: kiểm tra → build hai image gắn nhãn mã co
    ```
 
 4. **Scheduled Tasks** của Plesk: chạy `/opt/ticketvietnam/backup.sh` lúc 02:00 hằng ngày.
-5. Lưu ý: mỗi lần bấm *Apply* trong tường lửa Plesk, quy tắc mạng của Docker bị xóa. Sau đó phải khởi động lại Docker (Tools & Settings → Services).
+5. Sao lưu ngoài server (Cloudflare R2): tạo bucket (vd `ticketvietnam-backups`, bật lifecycle xóa sau 90 ngày) và một R2 API token quyền *Object Read & Write* cho bucket đó, rồi thêm `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` vào `/opt/ticketvietnam/.env`. Từ lần sao lưu sau, `backup.sh` tự đẩy lên R2; lỗi sao lưu hoặc lỗi đẩy được báo Telegram.
+6. Diễn tập khôi phục mỗi tháng: `/opt/ticketvietnam/restore-check.sh` nạp bản sao lưu mới nhất vào PostgreSQL tạm và in số đơn, số thanh toán (không đụng dữ liệu đang chạy).
+7. Lưu ý: mỗi lần bấm *Apply* trong tường lửa Plesk, quy tắc mạng của Docker bị xóa. Sau đó phải khởi động lại Docker (Tools & Settings → Services).
+
+### Giám sát
+
+- **UptimeRobot** (gói miễn phí, 5 phút/lần): monitor HTTP(s) tới `https://ticket.vivagotravel.com/api/health?worker=1`. Trả 503 khi cơ sở dữ liệu không kết nối được hoặc worker không có nhịp tim quá 15 phút. Gắn cảnh báo về email và Telegram.
+- **Lỗi máy chủ**: `src/instrumentation.ts` ghi mọi lỗi render/route/server action vào hàng cảnh báo (mỗi tuyến + mã lỗi một lần mỗi giờ, đã che email/token). Worker gửi qua Telegram cùng cảnh báo đơn bất thường, nên không cần Sentry ở giai đoạn này.
 
 ### Bật triển khai tự động (đã bật từ 14/12/2026)
 
