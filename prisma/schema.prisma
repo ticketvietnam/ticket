@@ -295,3 +295,16 @@ model FlightOfferCache {
 
   @@index([expiresAt])
 }
+
+/// Đếm lượt tìm chuyến theo ngày (giờ Việt Nam) và tuyến, cho bảng số liệu. Không lưu dữ liệu cá nhân.
+model SearchDaily {
+  day   DateTime @db.Date
+  /// "HAN-SGN"
+  route String
+  count Int      @default(0)
+  /// Số lượt tìm có ít nhất một kết quả.
+  found Int      @default(0)
+
+  @@id([day, route])
+  @@index([day])
+}
