@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { STATUS_LABEL } from "@/lib/booking/orders";
 import { db } from "@/lib/db";
 import type { FlightOffer } from "@/lib/tripota/types";
-import { cancelOrder, refreshOrder } from "../actions";
+import { approveIssue, cancelOrder, confirmManualPayment, refreshOrder } from "../actions";
 
 export const metadata: Metadata = { title: "Đơn vé máy bay", robots: { index: false } };
 
@@ -27,7 +27,8 @@ export default function OrdersPage() {
 }
 
 async function OrderList() {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const owner = admin.role === "owner";
   const orders = await db().flightOrder.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
   if (orders.length === 0) return <p className="mt-6 text-muted">Chưa có đơn nào.</p>;
 
@@ -86,6 +87,24 @@ async function OrderList() {
                     <input type="hidden" name="id" value={o.id} />
                     <button className="text-red-700 underline">Hủy chỗ</button>
                   </form>
+                )}
+                {owner && o.status === "HELD" && (
+                  <form action={confirmManualPayment} className="mt-2 flex gap-1">
+                    <input type="hidden" name="id" value={o.id} />
+                    <input name="ref" required placeholder="Mã giao dịch CK" className="w-32 rounded border border-black/15 px-1 text-xs" />
+                    <button className="text-xs underline">Đã nhận CK</button>
+                  </form>
+                )}
+                {owner && o.status === "PAID" && !o.issueApprovedBy && o.lastError?.includes("duyệt tay") && (
+                  <form action={approveIssue} className="mt-2">
+                    <input type="hidden" name="id" value={o.id} />
+                    <button className="text-xs text-green-700 underline">Duyệt xuất vé</button>
+                  </form>
+                )}
+                {o.tickets && (
+                  <div className="mt-1 font-mono text-xs">
+                    {(o.tickets as { ticketNumber?: string }[]).map((t) => t.ticketNumber).join(", ")}
+                  </div>
                 )}
               </td>
             </tr>

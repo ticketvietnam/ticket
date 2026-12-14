@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { endSession, requireAdmin, startSession } from "@/lib/auth";
-import { cancelHold, refreshHold } from "@/lib/booking/orders";
+import { cancelHold, createPayment, markPaid, refreshHold } from "@/lib/booking/orders";
+import { SETTINGS } from "@/lib/settings";
 import { db } from "@/lib/db";
 import { FLAG_INFO, isFlagKey } from "@/lib/flags";
 import { DUMMY_HASH, verifyPassword } from "@/lib/password";
@@ -71,4 +72,50 @@ export async function refreshOrder(form: FormData): Promise<void> {
     });
   }
   revalidatePath("/quan-tri/don-hang");
+}
+
+/** Chủ doanh nghiệp xác nhận khách đã chuyển khoản (ngoài cổng thanh toán). */
+export async function confirmManualPayment(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  if (admin.role !== "owner") return;
+  const id = String(form.get("id") ?? "");
+  const ref = String(form.get("ref") ?? "").trim().slice(0, 100);
+  if (!ref) return;
+  try {
+    const payment = await createPayment(id, "manual", admin.email);
+    const r = await markPaid(payment.seq, payment.amount, ref, { by: admin.email, ref });
+    console.info(`[admin] ${admin.email} xác nhận chuyển khoản đơn ${id} (${ref}): ${r}`);
+  } catch (err) {
+    await db().flightOrder.update({
+      where: { id },
+      data: { lastError: `Xác nhận thanh toán lỗi: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500) },
+    });
+  }
+  revalidatePath("/quan-tri/don-hang");
+}
+
+/** Chủ doanh nghiệp duyệt xuất vé cho đơn vượt hạn mức. Vẫn cần công tắc xuất vé đang bật. */
+export async function approveIssue(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  if (admin.role !== "owner") return;
+  const id = String(form.get("id") ?? "");
+  await db().flightOrder.updateMany({ where: { id, status: "PAID" }, data: { issueApprovedBy: admin.email } });
+  console.info(`[admin] ${admin.email} duyệt xuất vé đơn ${id}`);
+  revalidatePath("/quan-tri/don-hang");
+}
+
+export async function saveSettings(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  if (admin.role !== "owner") return;
+  for (const s of Object.values(SETTINGS)) {
+    const raw = String(form.get(s.key) ?? "").replace(/[^\d]/g, "");
+    if (!raw) continue;
+    await db().appSetting.upsert({
+      where: { key: s.key },
+      create: { key: s.key, value: raw, updatedBy: admin.email },
+      update: { value: raw, updatedBy: admin.email },
+    });
+  }
+  console.info(`[admin] ${admin.email} cập nhật hạn mức xuất vé`);
+  revalidatePath("/quan-tri");
 }

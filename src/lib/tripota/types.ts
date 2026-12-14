@@ -144,7 +144,25 @@ export const bookResponse = z.looseObject({
 });
 export type BookResponse = z.infer<typeof bookResponse>;
 
+const ticket = z.looseObject({
+  passengerType: z.string().nullish(),
+  surname: z.string().nullish(),
+  givenName: z.string().nullish(),
+  ticketNumber: z.string().nullish(),
+  ticketType: z.string().nullish(),
+  ticketStatus: z.string().nullish(),
+});
+export type Ticket = z.infer<typeof ticket>;
+
+export const issueResponse = z.looseObject({
+  system: z.string().nullish(),
+  status: z.boolean().nullish(),
+  error: errorShape,
+  tickets: z.array(ticket).nullish(),
+});
+
 export const retrieveResponse = z.looseObject({
+  tickets: z.array(ticket).nullish(),
   system: z.string().nullish(),
   status: z.boolean().nullish(),
   error: errorShape,

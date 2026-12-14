@@ -1,10 +1,12 @@
 import { PgBoss } from "pg-boss";
+import { issuePaidOrders } from "../lib/booking/issue";
 import { expireHolds } from "../lib/booking/orders";
 
 /**
  * Worker chạy nền (container riêng, cùng image công cụ).
  * - heartbeat: nhịp tim mỗi 5 phút.
  * - expire-holds: mỗi 5 phút hủy chỗ giữ chưa thanh toán sắp hết hạn (trước 15 phút).
+ * - issue-tickets: mỗi phút xuất vé đơn đã thanh toán (khi công tắc xuất vé bật, trong hạn mức).
  */
 async function main() {
   const connectionString = process.env.DATABASE_URL;
@@ -25,6 +27,13 @@ async function main() {
   await boss.work("expire-holds", async () => {
     const n = await expireHolds();
     if (n) console.log(`[worker] đã hủy ${n} chỗ giữ hết hạn`);
+  });
+
+  await boss.createQueue("issue-tickets");
+  await boss.schedule("issue-tickets", "* * * * *");
+  await boss.work("issue-tickets", async () => {
+    const n = await issuePaidOrders();
+    if (n) console.log(`[worker] đã xuất vé ${n} đơn`);
   });
 
   console.log("[worker] started");

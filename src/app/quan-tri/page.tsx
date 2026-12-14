@@ -5,7 +5,8 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { FLAG_INFO, FLAGS } from "@/lib/flags";
 import { tripotaMode } from "@/lib/tripota";
-import { logout, setFlag } from "./actions";
+import { getNumberSetting, SETTINGS } from "@/lib/settings";
+import { logout, saveSettings, setFlag } from "./actions";
 
 export const metadata: Metadata = { title: "Quản trị", robots: { index: false } };
 
@@ -29,6 +30,9 @@ async function AdminPanel() {
     db().tripotaCallLog.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
   ]);
   const byKey = new Map(rows.map((r) => [r.key, r]));
+  const settingValues = await Promise.all(
+    (Object.keys(SETTINGS) as (keyof typeof SETTINGS)[]).map(async (name) => [name, await getNumberSetting(name)] as const),
+  );
 
   return (
     <>
@@ -74,6 +78,24 @@ async function AdminPanel() {
           );
         })}
       </ul>
+
+      <h2 className="mt-8 font-semibold">Hạn mức tự xuất vé</h2>
+      <form action={saveSettings} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
+        {settingValues.map(([name, value]) => (
+            <label key={name}>
+              {SETTINGS[name].label}
+              <input
+                name={SETTINGS[name].key}
+                defaultValue={value}
+                inputMode="numeric"
+                disabled={admin.role !== "owner"}
+                className="block w-48 rounded border border-black/15 px-2 py-1"
+              />
+            </label>
+          ))}
+        {admin.role === "owner" && <button className="rounded bg-brand px-3 py-1 text-white">Lưu</button>}
+      </form>
+      <p className="mt-1 text-xs text-muted">Vượt hạn mức thì đơn chờ chủ doanh nghiệp duyệt trong trang Đơn vé máy bay.</p>
 
       <h2 className="mt-8 font-semibold">20 lệnh gọi Tripota gần nhất</h2>
       {logs.length === 0 ? (

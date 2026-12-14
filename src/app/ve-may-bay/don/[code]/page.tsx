@@ -2,12 +2,28 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiloShell } from "@/components/SiloShell";
 import { journeyLine, vnd } from "@/components/flights/format";
+import { PayButtons } from "@/components/flights/PayButtons";
 import { hashAccess, STATUS_LABEL } from "@/lib/booking/orders";
+import { PROVIDER_LABEL, providersFor } from "@/lib/payments";
+import type { Ticket } from "@/lib/tripota/types";
 import type { PassengerInput } from "@/lib/booking/passengers";
 import { db } from "@/lib/db";
 import type { FlightOffer } from "@/lib/tripota/types";
 
 export const metadata: Metadata = { title: "Đơn vé máy bay", robots: { index: false } };
+
+/** Còn hơn 20 phút giữ chỗ thì còn cho thanh toán (khớp createPayment). */
+function payable(holdExpiresAt: Date | null): boolean {
+  return !holdExpiresAt || holdExpiresAt.getTime() - new Date().getTime() > 20 * 60_000;
+}
+
+const PAY_MESSAGE: Record<string, string> = {
+  success: "Thanh toán thành công. Hệ thống đang ghi nhận và xuất vé.",
+  pending: "Đang chờ ngân hàng xác nhận chuyển khoản. Tải lại trang sau ít phút.",
+  failed: "Thanh toán không thành công. Chỗ vẫn được giữ, bạn có thể thử lại.",
+  cancelled: "Bạn đã hủy thanh toán. Chỗ vẫn được giữ tới hạn.",
+  invalid: "Không xác minh được kết quả trả về từ cổng thanh toán. Tải lại trang sau ít phút.",
+};
 
 const fmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
@@ -23,8 +39,9 @@ export default function OrderPage(props: PageProps<"/ve-may-bay/don/[code]">) {
 
 async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]">) {
   const { code } = await params;
-  const t = (await searchParams).t;
-  const token = typeof t === "string" ? t : "";
+  const sp = await searchParams;
+  const token = typeof sp.t === "string" ? sp.t : "";
+  const payResult = typeof sp.pay === "string" ? sp.pay : null;
   const order = await db().flightOrder.findUnique({ where: { code } });
   // Không có mã truy cập đúng thì báo như không tồn tại, để không dò được đơn.
   if (!order || !token || hashAccess(token) !== order.accessHash) {
@@ -32,12 +49,20 @@ async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]
   }
   const offer = order.itinerary as unknown as FlightOffer;
   const pax = order.passengers as unknown as PassengerInput[];
+  const tickets = (order.tickets ?? []) as unknown as Ticket[];
+  const canPay = order.status === "HELD" && payable(order.holdExpiresAt);
+  const providers = canPay ? await providersFor(order) : [];
 
   return (
     <>
       <h1 className="text-2xl font-semibold">Đơn {order.code}</h1>
       <p className="mt-1 text-muted">{STATUS_LABEL[order.status] ?? order.status}</p>
       <p className="mt-2 text-sm text-muted">Lưu lại đường link trang này để xem đơn sau.</p>
+      {payResult && PAY_MESSAGE[payResult] && (
+        <p className={`mt-3 rounded p-2 text-sm ${payResult === "success" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
+          {PAY_MESSAGE[payResult]}
+        </p>
+      )}
       {order.mode === "mock" && (
         <p className="mt-3 rounded bg-amber-50 p-2 text-sm text-amber-800">Đơn thử với dữ liệu mẫu, không có chỗ thật.</p>
       )}
@@ -50,8 +75,8 @@ async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]
         )}
         {order.status === "HELD" && order.holdExpiresAt && (
           <p className="mt-1">
-            Giữ chỗ tới: <strong>{fmt.format(order.holdExpiresAt)}</strong>. Thanh toán trực tuyến chưa mở; chưa thanh
-            toán thì chỗ tự hủy trước hạn này.
+            Giữ chỗ tới: <strong>{fmt.format(order.holdExpiresAt)}</strong>. Chưa thanh toán thì chỗ tự hủy trước hạn
+            này.
           </p>
         )}
         {order.status === "HOLD_FAILED" && (
@@ -63,6 +88,31 @@ async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]
           ))}
         </div>
         <p className="mt-3 text-lg font-semibold text-brand">Tổng: {vnd.format(order.totalAmount)}</p>
+        {canPay &&
+          (providers.length ? (
+            <PayButtons
+              code={order.code}
+              token={token}
+              providers={providers.map((p) => ({ id: p, label: PROVIDER_LABEL[p] }))}
+            />
+          ) : (
+            <p className="mt-2 text-sm text-muted">Thanh toán trực tuyến chưa mở.</p>
+          ))}
+        {(order.status === "PAID" || order.status === "ISSUING") && (
+          <p className="mt-2 text-sm">Đã nhận thanh toán. Vé thường được xuất trong vài phút, tải lại trang để xem số vé.</p>
+        )}
+        {tickets.length > 0 && (
+          <div className="mt-3">
+            <h2 className="font-semibold">Số vé</h2>
+            <ul className="mt-1">
+              {tickets.map((tk, i) => (
+                <li key={i} className="font-mono">
+                  {tk.ticketNumber} {tk.surname ? `· ${tk.surname} ${tk.givenName ?? ""}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section className="mt-4 rounded-lg border border-black/10 p-4 text-sm">

@@ -1,4 +1,5 @@
 import {
+  issueResponse,
   bookResponse,
   cancelResponse,
   retrieveResponse,
@@ -115,6 +116,16 @@ export class TripotaClient {
       bookingCode,
     );
     return ensureOk(retrieveResponse.parse(raw));
+  }
+
+  /**
+   * Xuất vé: TRỪ TIỀN THẬT trên tài khoản đại lý. Chỉ gọi từ issueOrder() sau khi
+   * thanh toán đã xác nhận, công tắc tripota.issue đang bật và trong hạn mức.
+   * Không tự thử lại khi lỗi mạng: kết quả không rõ phải đối soát bằng retrieve.
+   */
+  async issueTicket(system: string, bookingCode: string) {
+    const raw = await this.call("issueticket", "/api/v1/flight/issueticket", { system, bookingCode }, false, bookingCode);
+    return ensureOk(issueResponse.parse(raw));
   }
 
   /** Hủy chỗ đang giữ (chưa xuất vé). */

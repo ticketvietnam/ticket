@@ -51,6 +51,22 @@ Luồng khách: tìm chuyến → **Chọn** → `/ve-may-bay/dat-cho` (Tripota 
 - Worker chạy `expire-holds` mỗi 5 phút: hủy (`cancelbooking`) chỗ giữ chưa thanh toán khi còn 15 phút tới hạn.
 - `/quan-tri/don-hang`: danh sách đơn, **Kiểm tra** (`retrieve`) và **Hủy chỗ** (`cancelbooking`).
 
+## Thanh toán và xuất vé (giai đoạn 3)
+
+Trang đơn hiện nút thanh toán cho đơn đang giữ chỗ (còn hơn 20 phút). Link thanh toán sống tối đa 15 phút.
+
+| Cổng | Biến `.env` | Địa chỉ khai báo với cổng |
+| --- | --- | --- |
+| VNPay | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_PAY_URL` (mặc định sandbox) | IPN: `https://<tên miền>/api/payments/vnpay/ipn` |
+| payOS | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Webhook: `https://<tên miền>/api/payments/payos/webhook` |
+
+- Tiền chỉ được ghi nhận từ IPN (VNPay) hoặc webhook (payOS) đã kiểm chữ ký, đúng số tiền. Trang trả về chỉ hiển thị.
+- Công tắc `payment.live` tắt: chỉ **đơn nội bộ** (đặt khi đang đăng nhập quản trị) thấy nút thanh toán, để thử sandbox hoặc số tiền nhỏ. Bật thì mọi khách thanh toán được.
+- Tiền về khi chỗ đã hủy/hết hạn: đơn chuyển `REFUND_NEEDED`.
+- Quản trị (chủ): **Đã nhận CK** để xác nhận chuyển khoản tay kèm mã giao dịch.
+- Worker `issue-tickets` mỗi phút xuất vé (`issueticket`) cho đơn `PAID` khi công tắc `tripota.issue` bật và trong **hạn mức** (số đơn/ngày, giá trị tối đa/đơn; chỉnh ở `/quan-tri`). Vượt hạn mức: chủ bấm **Duyệt xuất vé**.
+- Lỗi mạng khi xuất vé: đơn `ISSUE_UNKNOWN`, không tự thử lại; bấm **Kiểm tra** (`retrieve`): `TICKETED` → đã xuất, `OK` → xuất lại.
+
 ### Biến môi trường Tripota (thêm vào `/opt/ticketvietnam/.env` trên server)
 
 | Biến | Giá trị |
