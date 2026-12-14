@@ -330,3 +330,26 @@ export async function expireHolds(now = new Date(), marginMs = 15 * 60_000): Pro
   }
   return done;
 }
+
+// ---- Chống giữ chỗ ảo ----
+
+/** Tối đa chỗ đang giữ cùng lúc, và số lần giữ chỗ trong 24 giờ, cho mỗi email hoặc số điện thoại. */
+export const HOLD_QUOTA = { active: 2, perDay: 6 };
+
+/**
+ * Lý do từ chối giữ chỗ mới cho người liên hệ này, hoặc null nếu được giữ.
+ * Giữ chỗ ảo làm hãng khóa chỗ thật và có thể bị phạt, nên giới hạn theo cả email lẫn số điện thoại
+ * (đổi IP không lách được).
+ */
+export async function holdQuotaBlocker(email: string, phone: string, now = new Date()): Promise<string | null> {
+  const who = { OR: [{ contactEmail: { equals: email, mode: "insensitive" as const } }, { contactPhone: phone }] };
+  const [active, today] = await Promise.all([
+    db().flightOrder.count({ where: { ...who, status: { in: [ORDER_STATUS.holdPending, ORDER_STATUS.held] } } }),
+    db().flightOrder.count({ where: { ...who, createdAt: { gte: new Date(now.getTime() - 86_400_000) } } }),
+  ]);
+  if (active >= HOLD_QUOTA.active) {
+    return `Bạn đang có ${active} chỗ giữ chưa thanh toán. Vui lòng thanh toán hoặc hủy bớt trước khi giữ chỗ mới.`;
+  }
+  if (today >= HOLD_QUOTA.perDay) return "Bạn đã giữ chỗ nhiều lần trong 24 giờ. Vui lòng liên hệ hỗ trợ nếu cần đặt thêm.";
+  return null;
+}
