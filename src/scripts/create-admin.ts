@@ -55,7 +55,8 @@ async function main() {
   const user = await db().adminUser.upsert({
     where: { email },
     create: { email, passwordHash, role: roleArg },
-    update: { passwordHash, role: roleArg },
+    // Lệnh trên server là đường khôi phục cuối cùng: mở khóa và bỏ cờ mật khẩu tạm.
+    update: { passwordHash, role: roleArg, disabledAt: null, mustChangePassword: false },
   });
   // Đổi mật khẩu thì đăng xuất mọi phiên cũ.
   await db().adminSession.deleteMany({ where: { userId: user.id } });

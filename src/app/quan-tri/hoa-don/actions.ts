@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { audit } from "@/lib/ops/audit";
 import { INVOICE_SETTING } from "@/lib/invoice";
 import { VAT_RATES } from "@/lib/invoice/build";
 
@@ -25,7 +26,7 @@ export async function saveInvoiceSettings(_: FormState, form: FormData): Promise
   for (const [key, value] of values) {
     await db().appSetting.upsert({ where: { key }, create: { key, value, updatedBy: admin.email }, update: { value, updatedBy: admin.email } });
   }
-  console.info(`[admin] ${admin.email} cập nhật cài đặt hóa đơn: ${values.map((v) => v.join("=")).join(", ")}`);
+  await audit({ actor: admin.email, action: "settings.invoice", detail: Object.fromEntries(values) });
   revalidatePath("/quan-tri/hoa-don");
   return { ok: "Đã lưu." };
 }
@@ -35,6 +36,7 @@ export async function retryInvoice(_: FormState, form: FormData): Promise<FormSt
   const admin = await requireAdmin();
   if (admin.role !== "owner") return { error: "Chỉ tài khoản chủ." };
   await db().eInvoice.updateMany({ where: { id: String(form.get("id")), status: "FAILED" }, data: { status: "PENDING", attempts: 0 } });
+  await audit({ actor: admin.email, action: "invoice.retry", target: String(form.get("id")) });
   revalidatePath("/quan-tri/hoa-don");
   return { ok: "Đã đưa về hàng chờ." };
 }
@@ -49,6 +51,7 @@ export async function markAdjusted(_: FormState, form: FormData): Promise<FormSt
     where: { id: String(form.get("id")), needsAdjustment: true },
     data: { needsAdjustment: false, lastError: `Đã điều chỉnh: ${note} (${admin.email})` },
   });
+  await audit({ actor: admin.email, action: "invoice.adjusted", target: String(form.get("id")), detail: { note } });
   revalidatePath("/quan-tri/hoa-don");
   return { ok: "Đã ghi nhận." };
 }
