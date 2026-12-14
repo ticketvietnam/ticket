@@ -6,11 +6,14 @@ import { requireAdmin } from "@/lib/auth";
 import { STATUS_LABEL } from "@/lib/booking/orders";
 import { db } from "@/lib/db";
 import type { FlightOffer } from "@/lib/tripota/types";
-import { approveIssue, cancelOrder, confirmManualPayment, refreshOrder } from "../actions";
+import { approveIssue, cancelOrder, confirmManualPayment, refreshOrder, resendEmail } from "../actions";
 
 export const metadata: Metadata = { title: "Đơn vé máy bay", robots: { index: false } };
 
 const fmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
+
+const EMAIL_KIND: Record<string, string> = { hold: "Giữ chỗ", paid: "Đã thanh toán", issued: "Vé điện tử", refund: "Hoàn tiền" };
+const EMAIL_STATUS: Record<string, string> = { PENDING: "chờ gửi", SENT: "đã gửi", FAILED: "lỗi", LOGGED: "chỉ ghi log" };
 
 export default function OrdersPage() {
   return (
@@ -29,7 +32,11 @@ export default function OrdersPage() {
 async function OrderList() {
   const admin = await requireAdmin();
   const owner = admin.role === "owner";
-  const orders = await db().flightOrder.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+  const orders = await db().flightOrder.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    include: { emails: { orderBy: { createdAt: "asc" }, select: { id: true, kind: true, status: true, lastError: true, sentAt: true } } },
+  });
   if (orders.length === 0) return <p className="mt-6 text-muted">Chưa có đơn nào.</p>;
 
   return (
@@ -43,6 +50,7 @@ async function OrderList() {
           <th>Tổng</th>
           <th>Trạng thái</th>
           <th>Giữ tới</th>
+          <th>Email</th>
           <th></th>
         </tr>
       </thead>
@@ -75,6 +83,22 @@ async function OrderList() {
                 {o.lastError && <div className="max-w-xs text-xs text-red-700">{o.lastError}</div>}
               </td>
               <td>{o.holdExpiresAt ? fmt.format(o.holdExpiresAt) : ""}</td>
+              <td className="text-xs">
+                {o.emails.map((e) => (
+                  <div key={e.id} title={e.lastError ?? (e.sentAt ? fmt.format(e.sentAt) : "")}>
+                    {EMAIL_KIND[e.kind] ?? e.kind}:{" "}
+                    <span className={e.status === "FAILED" ? "text-red-700" : e.status === "SENT" ? "text-green-700" : "text-muted"}>
+                      {EMAIL_STATUS[e.status] ?? e.status}
+                    </span>
+                    {owner && e.status !== "PENDING" && (
+                      <form action={resendEmail} className="ml-1 inline">
+                        <input type="hidden" name="emailId" value={e.id} />
+                        <button className="underline">gửi lại</button>
+                      </form>
+                    )}
+                  </div>
+                ))}
+              </td>
               <td className="whitespace-nowrap">
                 {o.bookingCode && (
                   <form action={refreshOrder} className="inline">

@@ -88,6 +88,13 @@ TAG=$(cat .current_tag) docker compose --profile migrate run --rm -it migrate \
 
 Mật khẩu (ít nhất 12 ký tự) được hỏi hai lần và không hiện trên màn hình. Chạy lại cùng email để đổi mật khẩu; mọi phiên cũ bị đăng xuất.
 
+## Email cho khách
+
+Mỗi bước của đơn xếp một email vào hộp thư đi (bảng `EmailOutbox`, mỗi đơn mỗi loại một email): giữ chỗ (kèm link thanh toán), đã nhận thanh toán, vé điện tử (số vé), chờ hoàn tiền. Worker `send-emails` gửi mỗi phút qua Resend, lỗi thì thử lại tối đa 5 lần.
+
+- Cần `RESEND_API_KEY`, `EMAIL_FROM` (ví dụ `ticketvietnam <ve@ticket.vivagotravel.com>`, tên miền đã xác minh trên Resend), tùy chọn `EMAIL_REPLY_TO`. Thiếu khóa thì email chỉ ghi log với trạng thái "chỉ ghi log".
+- `/quan-tri/don-hang` có cột Email; chủ doanh nghiệp bấm "gửi lại" để gửi lại một email.
+
 ## Triển khai
 
 Mỗi lần gộp vào `main`: kiểm tra → build hai image gắn nhãn mã commit → (khi đã bật) SSH vào server chạy `deploy/deploy.sh`, script này sao lưu cơ sở dữ liệu, migrate, chạy bản mới, kiểm tra `/api/health` và tự quay về bản trước nếu lỗi.

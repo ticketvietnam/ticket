@@ -10,6 +10,8 @@ import {
   type StoredOffer,
 } from "@/lib/tripota";
 import { describeError } from "@/lib/tripota/client";
+import { enqueueOrderEmail } from "@/lib/email/outbox";
+import type { EmailKind } from "@/lib/email/templates";
 import { toTripotaContacts, toTripotaPassengers, type ContactInput, type PassengerInput } from "./passengers";
 
 export const ORDER_STATUS = {
@@ -81,6 +83,7 @@ export async function createHold(
       passengers: passengers as unknown as Prisma.InputJsonValue,
       isInternal,
       accessHash: hashAccess(token),
+      accessToken: token,
     },
   });
 
@@ -95,6 +98,7 @@ export async function createHold(
         holdExpiresAt: result.expiresAt,
       },
     });
+    await queueEmail(order.id, "hold");
     return { ok: true, code: order.code, token };
   } catch (err) {
     console.warn(`[booking] giữ chỗ ${order.code} lỗi: ${describeError(err)}`);
@@ -144,6 +148,16 @@ export async function refreshHold(orderId: string): Promise<void> {
     }
   }
   await db().flightOrder.update({ where: { id: orderId }, data });
+  if (data.status === ORDER_STATUS.issued) await queueEmail(orderId, "issued");
+}
+
+/** Xếp email ngoài giao dịch: lỗi ghi hộp thư đi không được làm hỏng bước đặt vé. */
+async function queueEmail(orderId: string, kind: EmailKind): Promise<void> {
+  try {
+    await enqueueOrderEmail(db(), orderId, kind);
+  } catch (err) {
+    console.error(`[email] không xếp được email ${kind} cho đơn ${orderId}: ${describeError(err)}`);
+  }
 }
 
 // ---- Thanh toán ----
@@ -177,16 +191,19 @@ export async function markPaid(
         where: { id: order.id },
         data: { status: ORDER_STATUS.paid, paidAt: now, paidAmount: amount, lastError: null },
       });
+      await enqueueOrderEmail(tx, order.id, "paid");
       return "paid";
     }
     // Tiền về khi chỗ đã hủy/hết hạn, hoặc đơn đã được trả bằng giao dịch khác.
+    const keepStatus = order.status === ORDER_STATUS.paid || order.status === ORDER_STATUS.issued;
     await tx.flightOrder.update({
       where: { id: order.id },
       data: {
-        status: order.status === ORDER_STATUS.paid || order.status === ORDER_STATUS.issued ? order.status : ORDER_STATUS.refundNeeded,
+        status: keepStatus ? order.status : ORDER_STATUS.refundNeeded,
         lastError: `Nhận thêm ${amount} VND qua ${payment.provider} (${providerTxnId ?? "?"}) khi đơn ở trạng thái ${order.status}: cần hoàn tiền`,
       },
     });
+    if (!keepStatus) await enqueueOrderEmail(tx, order.id, "refund");
     return "refund_needed";
   });
 }
@@ -247,6 +264,7 @@ export async function issueOrder(orderId: string, gate: IssueGate): Promise<stri
       where: { id: orderId },
       data: { status: ORDER_STATUS.issued, tickets: tickets as unknown as Prisma.InputJsonValue },
     });
+    await queueEmail(orderId, "issued");
     return "issued";
   } catch (err) {
     // status=false từ Tripota là thất bại chắc chắn; lỗi mạng/hết giờ thì chưa biết vé đã xuất hay chưa.

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { endSession, requireAdmin, startSession } from "@/lib/auth";
+import { requeueEmail } from "@/lib/email/outbox";
 import { cancelHold, createPayment, markPaid, refreshHold } from "@/lib/booking/orders";
 import { SETTINGS } from "@/lib/settings";
 import { db } from "@/lib/db";
@@ -91,6 +92,17 @@ export async function confirmManualPayment(form: FormData): Promise<void> {
       data: { lastError: `Xác nhận thanh toán lỗi: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500) },
     });
   }
+  revalidatePath("/quan-tri/don-hang");
+}
+
+/** Gửi lại một email của đơn (chỉ chủ doanh nghiệp, tránh gửi nhầm hàng loạt cho khách). */
+export async function resendEmail(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  if (admin.role !== "owner") return;
+  const id = String(form.get("emailId") ?? "");
+  if (!id) return;
+  await requeueEmail(id);
+  console.info(`[admin] ${admin.email} gửi lại email ${id}`);
   revalidatePath("/quan-tri/don-hang");
 }
 

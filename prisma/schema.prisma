@@ -78,6 +78,8 @@ model FlightOrder {
   isInternal    Boolean   @default(false)
   /// SHA-256 của mã truy cập trong đường link gửi khách.
   accessHash    String
+  /// Mã truy cập gốc, để dựng link trong các email sau. Ai đọc được bảng này cũng đã đọc được cả đơn.
+  accessToken   String?
   lastError     String?
   paidAmount    Int?
   paidAt        DateTime?
@@ -87,6 +89,7 @@ model FlightOrder {
   /// Số vé trả về từ Tripota.
   tickets       Json?
   payments      Payment[]
+  emails        EmailOutbox[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -121,4 +124,29 @@ model AppSetting {
   value     String
   updatedBy String?
   updatedAt DateTime @updatedAt
+}
+
+/// Hộp thư đi: ghi trong cùng lúc với thay đổi đơn, worker gửi sau (không mất email khi nhà cung cấp lỗi).
+model EmailOutbox {
+  id        String       @id @default(uuid())
+  orderId   String?
+  order     FlightOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  /// hold | paid | issued | refund
+  kind      String
+  to        String
+  subject   String
+  html      String
+  text      String
+  /// PENDING | SENT | FAILED | LOGGED (chưa cấu hình nhà cung cấp)
+  status    String       @default("PENDING")
+  attempts  Int          @default(0)
+  /// Tăng mỗi lần quản trị bấm gửi lại; dùng làm khóa chống gửi trùng phía Resend.
+  resends   Int          @default(0)
+  lastError String?
+  providerId String?
+  createdAt DateTime     @default(now())
+  sentAt    DateTime?
+
+  @@unique([orderId, kind])
+  @@index([status, createdAt])
 }
