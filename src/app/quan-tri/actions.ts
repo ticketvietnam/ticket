@@ -3,12 +3,13 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { endSession, requireAdmin, startSession } from "@/lib/auth";
+import { currentAdmin, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { requeueEmail } from "@/lib/email/outbox";
 import { cancelHold, createPayment, markPaid, refreshHold } from "@/lib/booking/orders";
 import { SETTINGS } from "@/lib/settings";
 import { BUSINESS_FIELDS, businessKey } from "@/lib/site/business";
 import { db } from "@/lib/db";
+import { audit } from "@/lib/ops/audit";
 import { FLAG_INFO, isFlagKey } from "@/lib/flags";
 import { DUMMY_HASH, verifyPassword } from "@/lib/password";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
@@ -28,15 +29,24 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   if (email && !emailLimit(email)) {
     return { error: "Tài khoản tạm khóa đăng nhập 15 phút do thử sai nhiều lần.", email };
   }
+  const ip = clientIp(await headers());
   const user = email ? await db().adminUser.findUnique({ where: { email } }) : null;
   const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !ok) return { error: "Email hoặc mật khẩu không đúng.", email };
+  // Tài khoản bị khóa trả cùng thông báo như sai mật khẩu để không lộ trạng thái.
+  if (!user || !ok || user.disabledAt) {
+    if (email) await audit({ actor: email, action: "auth.login_failed", detail: { reason: !user ? "no_user" : !ok ? "password" : "disabled" }, ip });
+    return { error: "Email hoặc mật khẩu không đúng.", email };
+  }
   await startSession(user.id);
-  redirect("/quan-tri");
+  await db().adminUser.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  await audit({ actor: user.email, action: "auth.login", ip });
+  redirect(user.mustChangePassword ? "/quan-tri/doi-mat-khau" : "/quan-tri");
 }
 
 export async function logout(): Promise<void> {
+  const admin = await currentAdmin();
   await endSession();
+  if (admin) await audit({ actor: admin.email, action: "auth.logout", ip: clientIp(await headers()) });
   redirect("/quan-tri/dang-nhap");
 }
 
@@ -51,7 +61,7 @@ export async function setFlag(form: FormData): Promise<void> {
     create: { key, enabled, updatedBy: admin.email },
     update: { enabled, updatedBy: admin.email },
   });
-  console.info(`[admin] ${admin.email} đặt ${key}=${enabled}`);
+  await audit({ actor: admin.email, action: "flag.set", target: key, detail: { enabled } });
   revalidatePath("/quan-tri");
 }
 
@@ -60,7 +70,7 @@ export async function cancelOrder(form: FormData): Promise<void> {
   const id = String(form.get("id") ?? "");
   try {
     await cancelHold(id, "CANCELLED");
-    console.info(`[admin] ${admin.email} hủy chỗ giữ đơn ${id}`);
+    await audit({ actor: admin.email, action: "order.cancel", target: id });
   } catch {
     // Lỗi đã ghi vào lastError của đơn, hiện trên trang.
   }
@@ -91,7 +101,7 @@ export async function confirmManualPayment(form: FormData): Promise<void> {
   try {
     const payment = await createPayment(id, "manual", admin.email);
     const r = await markPaid(payment.seq, payment.amount, ref, { by: admin.email, ref });
-    console.info(`[admin] ${admin.email} xác nhận chuyển khoản đơn ${id} (${ref}): ${r}`);
+    await audit({ actor: admin.email, action: "order.manual_payment", target: id, detail: { ref, result: String(r), amount: payment.amount } });
   } catch (err) {
     await db().flightOrder.update({
       where: { id },
@@ -108,7 +118,7 @@ export async function resendEmail(form: FormData): Promise<void> {
   const id = String(form.get("emailId") ?? "");
   if (!id) return;
   await requeueEmail(id);
-  console.info(`[admin] ${admin.email} gửi lại email ${id}`);
+  await audit({ actor: admin.email, action: "email.resend", target: id });
   revalidatePath("/quan-tri/don-hang");
 }
 
@@ -118,7 +128,7 @@ export async function approveIssue(form: FormData): Promise<void> {
   if (admin.role !== "owner") return;
   const id = String(form.get("id") ?? "");
   await db().flightOrder.updateMany({ where: { id, status: "PAID" }, data: { issueApprovedBy: admin.email } });
-  console.info(`[admin] ${admin.email} duyệt xuất vé đơn ${id}`);
+  await audit({ actor: admin.email, action: "order.approve_issue", target: id });
   revalidatePath("/quan-tri/don-hang");
 }
 
@@ -134,7 +144,7 @@ export async function saveSettings(form: FormData): Promise<void> {
       update: { value: raw, updatedBy: admin.email },
     });
   }
-  console.info(`[admin] ${admin.email} cập nhật hạn mức xuất vé`);
+  await audit({ actor: admin.email, action: "settings.issue_limits", detail: Object.fromEntries(Object.values(SETTINGS).map((s) => [s.key, String(form.get(s.key) ?? "")])) });
   revalidatePath("/quan-tri");
 }
 
@@ -151,6 +161,6 @@ export async function saveBusinessInfo(form: FormData): Promise<void> {
       update: { value, updatedBy: admin.email },
     });
   }
-  console.info(`[admin] ${admin.email} cập nhật thông tin doanh nghiệp`);
+  await audit({ actor: admin.email, action: "settings.business" });
   revalidatePath("/quan-tri/doanh-nghiep");
 }

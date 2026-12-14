@@ -6,7 +6,7 @@ import { newSessionToken, sessionId } from "@/lib/password";
 export const SESSION_COOKIE = "tvn_admin";
 const SESSION_DAYS = 7;
 
-export type Admin = { id: string; email: string; role: "owner" | "admin" };
+export type Admin = { id: string; email: string; role: "owner" | "admin"; mustChangePassword?: boolean };
 
 /** Tạo phiên mới và đặt cookie. Chỉ gọi trong Server Action. */
 export async function startSession(userId: string): Promise<void> {
@@ -37,16 +37,26 @@ export async function currentAdmin(): Promise<Admin | null> {
   if (!token) return null;
   const session = await db().adminSession.findUnique({
     where: { id: sessionId(token) },
-    include: { user: { select: { id: true, email: true, role: true } } },
+    include: { user: { select: { id: true, email: true, role: true, disabledAt: true, mustChangePassword: true } } },
   });
-  if (!session || session.expiresAt < new Date()) return null;
+  if (!session || session.expiresAt < new Date() || session.user.disabledAt) return null;
   const role = session.user.role === "owner" ? "owner" : "admin";
-  return { id: session.user.id, email: session.user.email, role };
+  return { id: session.user.id, email: session.user.email, role, mustChangePassword: session.user.mustChangePassword };
 }
 
-/** Bắt buộc đăng nhập; chưa đăng nhập thì chuyển tới trang đăng nhập. */
-export async function requireAdmin(): Promise<Admin> {
+/** Mã phiên hiện tại (SHA-256 của token trong cookie), hoặc null. */
+export async function currentSessionId(): Promise<string | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? sessionId(token) : null;
+}
+
+/**
+ * Bắt buộc đăng nhập; chưa đăng nhập thì chuyển tới trang đăng nhập.
+ * Tài khoản đang dùng mật khẩu tạm bị chuyển tới trang đổi mật khẩu (trừ chính trang đó).
+ */
+export async function requireAdmin(opts: { allowPasswordChange?: boolean } = {}): Promise<Admin> {
   const admin = await currentAdmin();
   if (!admin) redirect("/quan-tri/dang-nhap");
+  if (admin.mustChangePassword && !opts.allowPasswordChange) redirect("/quan-tri/doi-mat-khau");
   return admin;
 }

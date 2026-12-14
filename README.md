@@ -97,6 +97,12 @@ TAG=$(cat .current_tag) docker compose --profile migrate run --rm -it migrate \
 
 Mật khẩu (ít nhất 12 ký tự) được hỏi hai lần và không hiện trên màn hình. Chạy lại cùng email để đổi mật khẩu; mọi phiên cũ bị đăng xuất.
 
+Lệnh này chỉ cần cho tài khoản chủ đầu tiên, hoặc để khôi phục khi mất quyền (nó mở khóa và bỏ cờ mật khẩu tạm). Các tài khoản khác do chủ quản lý trên web:
+
+- `/quan-tri/tai-khoan` (chỉ chủ): thêm tài khoản với mật khẩu tạm hiện một lần, đổi quyền Chủ/Quản trị, khóa/mở khóa (khóa là thoát mọi phiên), cấp lại mật khẩu tạm. Luôn phải còn ít nhất một chủ đang hoạt động; không tự khóa hay tự hạ quyền.
+- `/quan-tri/doi-mat-khau`: ai cũng tự đổi được. Tài khoản đang dùng mật khẩu tạm bị chuyển tới đây cho đến khi đổi.
+- `/quan-tri/nhat-ky`: nhật ký thao tác (bảng `AuditLog`): đăng nhập/đăng nhập sai, công tắc, hạn mức, hủy chỗ, xác nhận chuyển khoản, duyệt/xuất lại vé, báo phí/hoàn tiền, hóa đơn, tài khoản. Lọc theo thao tác, người làm, đối tượng.
+
 ## Email cho khách
 
 Mỗi bước của đơn xếp một email vào hộp thư đi (bảng `EmailOutbox`, mỗi đơn mỗi loại một email): giữ chỗ (kèm link thanh toán), đã nhận thanh toán, vé điện tử (số vé), chờ hoàn tiền. Worker `send-emails` gửi mỗi phút qua Resend, lỗi thì thử lại tối đa 5 lần.
