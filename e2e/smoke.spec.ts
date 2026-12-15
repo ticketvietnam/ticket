@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("trang công khai", () => {
   for (const [path, heading] of [
-    ["/", /Đặt vé đi lại/],
+    ["/", /Đặt vé máy bay/],
     ["/ve-may-bay", /Vé máy bay/],
     ["/du-thuyen", /Du thuyền/],
     ["/tham-quan", /Vé tham quan/],
