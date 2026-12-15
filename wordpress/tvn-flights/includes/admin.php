@@ -194,5 +194,6 @@ function tvn_settings_page() {
             <?php submit_button('Lưu chính sách phí'); ?>
         </form>
         <?php if ($mode !== 'live'): ?><p>Dữ liệu mẫu. Kịch bản lỗi theo email liên hệ: <code>giucho-loi</code>, <code>hethan-som</code> (giữ 2 phút), <code>xuatve-loi</code>.</p><?php endif; ?>
+        <?php do_action('tvn_settings_extra'); ?>
     </div>
 <?php }

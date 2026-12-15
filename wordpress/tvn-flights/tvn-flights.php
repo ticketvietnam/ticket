@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TicketVietnam – Vé máy bay
  * Description: Bán vé máy bay trên WooCommerce qua Tripota Flight Hub: tìm chuyến, đặt vé 5 bước, kiểm giá, giữ chỗ, thanh toán VNPay/payOS, xuất vé có hạn mức, mặt vé, email nhắc bay, yêu cầu đổi/hoàn, đối soát, số liệu, hóa đơn, vai trò Kế toán/CSKH, phí dịch vụ theo chính sách, bản đồ chặng bay. Chưa cấu hình Tripota thì dùng dữ liệu mẫu.
- * Version: 0.4.0
+ * Version: 0.5.0
  * Author: TicketVietnam
  * Requires at least: 6.5
  * Requires PHP: 8.1
@@ -13,6 +13,7 @@
 if (!defined('ABSPATH')) exit;
 
 define('TVN_FLIGHTS_FILE', __FILE__);
+define('TVN_UI_VERSION', '0.5.0');
 
 require_once __DIR__ . '/includes/mock.php';
 require_once __DIR__ . '/includes/tripota.php';
@@ -24,6 +25,8 @@ require_once __DIR__ . '/includes/shortcodes.php';
 require_once __DIR__ . '/includes/booking.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/map.php';
+require_once __DIR__ . '/includes/legal.php';
+require_once __DIR__ . '/includes/ui.php';
 
 // HPOS (bảng đơn hàng mới của WooCommerce).
 add_action('before_woocommerce_init', function () {
@@ -74,6 +77,14 @@ function tvn_activate() {
 add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('tvn-flights', plugins_url('assets/tvn.css', __FILE__), [], (string) filemtime(__DIR__ . '/assets/tvn.css'));
 });
+
+// Tải trước phông Be Vietnam Pro (tự lưu trong assets/fonts, giấy phép OFL) để chữ không nhảy.
+add_action('wp_head', function () {
+    foreach (['latin-400', 'vietnamese-400', 'latin-700'] as $f) {
+        $file = __DIR__ . "/assets/fonts/be-vietnam-pro-$f-normal.woff2";
+        if (is_file($file)) printf('<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n", esc_url(plugins_url("assets/fonts/be-vietnam-pro-$f-normal.woff2", __FILE__)));
+    }
+}, 2);
 
 function tvn_money($v) {
     return number_format((float) $v, 0, ',', '.') . ' ₫';
