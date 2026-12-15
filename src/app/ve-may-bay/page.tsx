@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiloShell } from "@/components/SiloShell";
 import { FlightSearch } from "@/components/flights/FlightSearch";
+import { SearchSkeleton } from "@/components/flights/SearchSkeleton";
 import { PopularRoutes } from "@/components/flights/PopularRoutes";
 import { RouteLinks } from "@/components/flights/RouteLinks";
 import { ROUTES } from "@/lib/flights/routes";
@@ -24,7 +25,7 @@ export default function FlightsPage() {
         </>
       }
     >
-      <Suspense fallback={<div className="h-56 animate-pulse rounded-2xl bg-white shadow-lg ring-1 ring-black/5" />}>
+      <Suspense fallback={<SearchSkeleton />}>
         <FlightSearch />
       </Suspense>
       <PopularRoutes />
