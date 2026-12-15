@@ -1,7 +1,7 @@
 /**
  * Dựng nội dung hóa đơn điện tử (hàm thuần, để test).
  * Cách ghi doanh thu của đại lý vé máy bay (chỉ phí dịch vụ, hay toàn bộ tiền vé) do kế toán quyết định:
- * chọn trong cài đặt invoice.mode. Mặc định "service_fee" với phí 0 = chưa lập hóa đơn nào.
+ * chọn trong cài đặt invoice.mode. Mặc định "service_fee": hóa đơn ghi phí dịch vụ của đơn (bảng ServiceFeeRule).
  */
 
 export const CONSUMER_NAME = "Bán cho người tiêu dùng";
@@ -59,16 +59,19 @@ export function splitVat(total: number, rate: VatRate): { amount: number; vat: n
   return { amount, vat: total - amount };
 }
 
-type OrderLike = { code: string; totalAmount: number; refundedAmount?: number; itinerary: unknown };
+type OrderLike = { code: string; totalAmount: number; serviceFee?: number; refundedAmount?: number; itinerary: unknown };
 
 function routeOf(order: OrderLike): string {
   const j = (order.itinerary as { journeys?: { from: string; to: string }[] })?.journeys ?? [];
   return j.map((x) => `${x.from}-${x.to}`).join(", ");
 }
 
-/** Các dòng hóa đơn của đơn, hoặc [] nếu không phải lập (phí dịch vụ 0). */
+/**
+ * Các dòng hóa đơn của đơn, hoặc [] nếu không phải lập (phí dịch vụ 0).
+ * Chế độ phí dịch vụ: lấy phí đã thu trên đơn; đơn không có phí thì dùng mức cố định trong cài đặt (cách cũ).
+ */
 export function invoiceLines(order: OrderLike, cfg: InvoiceConfig): InvoiceLine[] {
-  const total = cfg.mode === "full" ? order.totalAmount : cfg.serviceFee;
+  const total = cfg.mode === "full" ? order.totalAmount : order.serviceFee || cfg.serviceFee;
   if (!Number.isInteger(total) || total <= 0) return [];
   const { amount, vat } = splitVat(total, cfg.vatRate);
   const name =

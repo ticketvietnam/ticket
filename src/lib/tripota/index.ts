@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { feeFor, NO_FEE, withFee, type OfferFee } from "@/lib/pricing/fees";
+import { loadFeeRules, rulesKey } from "@/lib/pricing/rules";
 import { assertDateWindow, describeError, parseTripotaTime, TripotaClient, TripotaError } from "./client";
 import { randomBytes } from "node:crypto";
 import { isDomesticRoute, MOCK_PRICE_CHANGE, mockHold, mockIssue, mockSearch, type MockScenario } from "./mock";
@@ -24,6 +26,25 @@ const cache = new Map<string, { at: number; value: Omit<SearchResult, "cached"> 
 let client: TripotaClient | null = null;
 
 export type { StoredOffer } from "./offer-store";
+
+export function offerFee(entry: StoredOffer): OfferFee {
+  return entry.fee ?? NO_FEE;
+}
+
+/** Giá nhập hiện tại: giá đã kiểm lại bằng select, hoặc giá lúc tìm. */
+export function netTotal(entry: StoredOffer): number {
+  return Math.round(entry.checkedTotal ?? entry.offer.totalPrice);
+}
+
+/** Giá bán cho khách = giá nhập + phí dịch vụ. */
+export function saleTotal(entry: StoredOffer): number {
+  return netTotal(entry) + offerFee(entry).total;
+}
+
+/** Lựa chọn với giá bán, để trả cho trình duyệt và chụp vào đơn. */
+export function saleOffer(entry: StoredOffer): FlightOffer {
+  return withFee(entry.offer, entry.fee);
+}
 
 /** Lấy lựa chọn đã lưu (null nếu không có hoặc quá 20 phút). */
 export async function getOffer(id: string): Promise<StoredOffer | null> {
@@ -71,7 +92,8 @@ export async function searchFlights(input: SearchInput): Promise<SearchResult> {
   if (input.returnDate) assertDateWindow(input.returnDate);
   const mode = tripotaMode();
   const systems = configuredSystems();
-  const key = JSON.stringify([mode, systems, input]);
+  const rules = await loadFeeRules();
+  const key = JSON.stringify([mode, systems, input, rulesKey(rules)]);
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return { ...hit.value, cached: true };
 
@@ -92,8 +114,11 @@ export async function searchFlights(input: SearchInput): Promise<SearchResult> {
         const secret = secrets.get(offer.id);
         if (!secret) continue;
         const id = randomBytes(9).toString("base64url");
-        toSave.push({ id, entry: { ...secret, offer, input, mode, at: now } });
-        found.push({ ...offer, id });
+        // Chính sách có hạn hiệu lực: kết quả nhớ tối đa 5 phút nên có thể lệch vài phút quanh mốc hết hạn.
+        const fee = feeFor(rules, offer, input, new Date(now));
+        toSave.push({ id, entry: { ...secret, offer, fee, input, mode, at: now } });
+        // Khách chỉ thấy giá bán (giá nhập + phí dịch vụ).
+        found.push(withFee({ ...offer, id }, fee));
       }
     } else {
       console.warn(`[tripota] ${systems[i]} lỗi: ${describeError(r.reason)}`);

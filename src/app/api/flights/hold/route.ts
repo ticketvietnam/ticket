@@ -5,7 +5,7 @@ import { checkPassengers, holdInput } from "@/lib/booking/passengers";
 import { flagOn } from "@/lib/flag-store";
 import { FLAGS } from "@/lib/flags";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
-import { checkOffer, getOffer, publicMessage } from "@/lib/tripota";
+import { checkOffer, getOffer, publicMessage, saleTotal } from "@/lib/tripota";
 
 // Giữ chỗ tốn tài nguyên của hãng: giới hạn chặt hơn tìm kiếm.
 const allow = createRateLimiter(5, 10 * 60_000);
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   }
 
   // Giá hãng đổi so với giá khách đã đồng ý: trả giá mới, khách phải đồng ý lại rồi mới giữ chỗ.
-  const total = entry.checkedTotal ?? entry.offer.totalPrice;
+  const total = saleTotal(entry);
   if (total !== acceptedTotal) {
     return Response.json(
       { error: "Giá hãng vừa thay đổi. Vui lòng xem giá mới và xác nhận lại.", total, priceChanged: true },

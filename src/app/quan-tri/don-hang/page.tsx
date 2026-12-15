@@ -91,6 +91,7 @@ async function OrderList() {
               </td>
               <td>
                 {vnd.format(o.totalAmount)}
+                {o.serviceFee > 0 && <div className="text-xs text-muted">phí DV {vnd.format(o.serviceFee)}</div>}
                 {o.refundedAmount > 0 && <div className="text-xs text-muted">đã hoàn {vnd.format(o.refundedAmount)}</div>}
               </td>
               <td>
