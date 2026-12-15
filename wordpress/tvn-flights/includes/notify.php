@@ -120,16 +120,16 @@ function tvn_eticket_html($order, $show_price = false) {
 <style>
 body{font:14px/1.55 'Be Vietnam Pro',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#f8fafc;margin:0;padding:24px 16px}
 .t{max-width:820px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden}
-.hd{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;background:#163a6b;color:#fff}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;background:#234b7d;color:#fff}
 .logo{font-size:22px;font-weight:700;letter-spacing:-.03em}.logo b{color:#5eead4}
 .hd small{display:block;opacity:.8;font-size:12px}
 .pnr{text-align:right}.pnr b{display:block;font-size:30px;letter-spacing:3px;line-height:1.1}
 .st{padding:10px 24px;font-weight:600;font-size:13px}.st.ok{background:#ecfdf5;color:#0f766e}.st.no{background:#fff7ed;color:#b45309}
-.bd{padding:8px 24px 24px}h2{font-size:15px;margin:20px 0 8px;color:#163a6b;text-transform:uppercase;letter-spacing:.05em}
+.bd{padding:8px 24px 24px}h2{font-size:15px;margin:20px 0 8px;color:#234b7d;text-transform:uppercase;letter-spacing:.05em}
 table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;padding:10px 8px;text-align:left;vertical-align:top}th{font-size:12px;color:#64748b;font-weight:600}
 .big{font-size:18px;font-weight:700}.muted{color:#64748b;font-size:12px}
 .ft{padding:16px 24px;border-top:1px dashed #cbd5e1;font-size:12px;color:#64748b}
-.btn{display:inline-block;margin:16px 0 0;padding:10px 22px;border-radius:999px;background:#163a6b;color:#fff;text-decoration:none;font-weight:600}
+.btn{display:inline-block;margin:16px 0 0;padding:10px 22px;border-radius:999px;background:#234b7d;color:#fff;text-decoration:none;font-weight:600}
 @media print{body{background:#fff;padding:0}.t{border:0}.btn{display:none}.hd{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><div class="t">
 <div class="hd"><div><div class="logo">ticket<b>vietnam</b></div><small>Vé điện tử · E-ticket</small></div>

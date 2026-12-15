@@ -688,3 +688,28 @@ body.tvn-app .page-hero-section h1.entry-title{font-size:var(--tvn-fs-page)}
 body.tvn-chrome a:focus-visible,body.tvn-chrome button:focus-visible,body.tvn-chrome summary:focus-visible,body.tvn-chrome input:focus-visible,body.tvn-chrome select:focus-visible,body.tvn-chrome textarea:focus-visible,body.tvn-chrome [tabindex]:focus-visible{outline:3px solid var(--tvn-primary)!important;outline-offset:2px!important}
 body.tvn-chrome .tvn-hero2 :is(h1,p) a:focus-visible{outline-color:#fff!important}
 @media(max-width:1023px){.tvn-fc-buy .tvn-btn,[data-sorts] button,.tvn-filt-tg,.tvn-hd-lookup{min-height:44px}}
+
+/* =====================================================================
+   0.6.1 – Bảng màu sáng (theo ảnh mẫu 15/12/2026, 22:20)
+   Navy sáng hơn, nền trang chủ sáng, cam tươi hơn nhưng vẫn đọc được
+   (chữ trắng trên cam #E0602A đạt 3,57:1, dùng cho chữ đậm ≥19px).
+   ===================================================================== */
+:root{
+ --tvn-primary:#234b7d;--tvn-primary-hover:#1b3c66;
+ --tvn-cta:#e0602a;--tvn-cta-hover:#c94c1c;--tvn-price:#e0602a;
+ --tvn-accent:#4ba596;--tvn-success:#2a7858;--tvn-accent-text:#34786d;
+ --tvn-ink:#111729;--tvn-label:#48556a;--tvn-muted:#65738c;
+ --tvn-line:#e3e8ef;--tvn-subtle:#f8fafc;--tvn-tint:#eaf0f7;--tvn-chip:#e9edf2;
+ --tvn-hero-scrim:#1b3c66b3
+}
+/* Trang chủ: dải đầu sáng thay cho nền navy đậm */
+.tvn-hero2{background:linear-gradient(180deg,#e8eff8 0,#f3f6fb 70%,#f8fafc 100%);color:var(--tvn-ink)}
+.tvn-hero2 h1{color:var(--tvn-ink)}
+.tvn-hero2 p{color:var(--tvn-label)}
+body.tvn-chrome .tvn-hero2 :is(h1,p) a:focus-visible{outline-color:var(--tvn-primary)!important}
+.tvn-hero2-search{border:1px solid var(--tvn-line);box-shadow:0 1px 2px #1117290a,0 8px 24px #11172914}
+/* Nút chính và giá: chữ đậm cỡ lớn để đạt tương phản cho chữ lớn */
+.tvn-search:not(.tvn-sx) button,.tvn-book button,.tvn-btn,.tvn-sx .tvn-sx-go{font-size:1.1875rem;font-weight:700}
+.tvn-fc-total,.tvn-cl-p b,.tvn-rc b{font-weight:700}
+/* Nhãn ô nhập và nhãn phụ dùng xám xanh như mẫu */
+.tvn-sx-f small,.tvn-book label,.tvn-filt h3,.tvn-filt legend{color:var(--tvn-label)}

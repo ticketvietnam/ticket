@@ -127,7 +127,7 @@ add_action('wp_head', function () {
     if (!$route) echo '<meta property="og:title" content="' . esc_attr($title) . '">' . "\n";
     if ($desc !== '') echo '<meta property="og:description" content="' . esc_attr($desc) . '">' . "\n";
     if ($url) echo '<meta property="og:url" content="' . esc_url($url) . '">' . "\n";
-    echo '<meta name="theme-color" content="#163a6b">' . "\n";
+    echo '<meta name="theme-color" content="#234b7d">' . "\n";
     if (is_front_page()) {
         $b = tvn_business();
         $org = array_filter([

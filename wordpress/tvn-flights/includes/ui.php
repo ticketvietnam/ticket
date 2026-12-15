@@ -248,7 +248,7 @@ function tvn_ui_upgrade() {
 /** Màu email WooCommerce theo bộ màu navy (chạy một lần; sau đó chủ site tự chỉnh trong WooCommerce → Cài đặt → Email). */
 add_action('tvn_ui_upgrade', function () {
     if (get_option('tvn_email_branded')) return;
-    update_option('woocommerce_email_base_color', '#163a6b');
+    update_option('woocommerce_email_base_color', '#234b7d');
     update_option('woocommerce_email_background_color', '#f8fafc');
     update_option('woocommerce_email_body_background_color', '#ffffff');
     update_option('woocommerce_email_text_color', '#0f172a');
