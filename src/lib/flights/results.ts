@@ -1,4 +1,5 @@
 import type { FlightOffer } from "@/lib/tripota/types";
+import { addDays } from "@/lib/flights/dates";
 
 /** Khung giờ cất cánh chiều đi. */
 export const TIME_SLOTS = [
@@ -67,4 +68,38 @@ export function fareConditions(j: FlightOffer["journeys"][number]): string[] {
     "Đổi chuyến, đổi ngày: theo điều kiện hạng vé, có phí và chênh lệch giá (nếu có)",
     "Không đổi tên hành khách sau khi xuất vé",
   ];
+}
+
+/**
+ * Dải ngày quanh ngày đi đang xem: tối đa `around` ngày mỗi bên, không lùi trước hôm nay.
+ * Luôn trả đủ 2*around+1 ngày khi có thể (thiếu bên trái thì bù bên phải).
+ */
+export function dateStrip(depart: string, today: string, around = 3): string[] {
+  const back = today ? Math.min(around, Math.max(0, dayDiff(today, depart))) : around;
+  const start = addDays(depart, -back);
+  return Array.from({ length: around * 2 + 1 }, (_, i) => addDays(start, i));
+}
+
+/** Số ngày từ a đến b (b - a), theo lịch. */
+export function dayDiff(a: string, b: string): number {
+  return Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86_400_000);
+}
+
+/** Chuyến hạ cánh sau nửa đêm: số ngày lệch so với ngày cất cánh (0 nếu cùng ngày). */
+export function arrivalDayOffset(departAt: string, arriveAt: string): number {
+  return dayDiff(departAt, arriveAt);
+}
+
+/** Đổi ngày đi trên dải ngày: khứ hồi thì giữ nguyên số đêm ở lại. */
+export function shiftDepart<T extends { departDate: string; returnDate?: string }>(q: T, day: string): T {
+  if (!q.returnDate) return { ...q, departDate: day };
+  return { ...q, departDate: day, returnDate: addDays(q.returnDate, dayDiff(q.departDate, day)) };
+}
+
+/** "2g 05p" */
+export function durationLabel(min: number | null | undefined): string {
+  if (!min) return "";
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h ? `${h}g${m ? ` ${String(m).padStart(2, "0")}p` : ""}` : `${m}p`;
 }

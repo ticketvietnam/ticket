@@ -59,3 +59,33 @@ describe("chọn hành khách", () => {
     expect(paxShort({ adt: 2, chd: 1, inf: 0 })).toBe("3 khách");
   });
 });
+
+describe("trang kết quả", () => {
+  it("dải ngày ±3, không lùi trước hôm nay", async () => {
+    const { dateStrip } = await import("@/lib/flights/results");
+    expect(dateStrip("2026-12-24", "2026-12-15")).toEqual([
+      "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27",
+    ]);
+    expect(dateStrip("2026-12-16", "2026-12-15")[0]).toBe("2026-12-15");
+    expect(dateStrip("2026-12-16", "2026-12-15")).toHaveLength(7);
+  });
+  it("đổi ngày đi giữ số đêm khứ hồi", async () => {
+    const { shiftDepart } = await import("@/lib/flights/results");
+    expect(shiftDepart({ departDate: "2026-12-24", returnDate: "2026-12-28" }, "2026-12-26")).toEqual({
+      departDate: "2026-12-26",
+      returnDate: "2026-12-30",
+    });
+    expect(shiftDepart({ departDate: "2026-12-24" }, "2026-12-23")).toEqual({ departDate: "2026-12-23" });
+  });
+  it("hạ cánh hôm sau, thời gian bay, tên hãng", async () => {
+    const { arrivalDayOffset, durationLabel } = await import("@/lib/flights/results");
+    const { airlineName } = await import("@/lib/flights/airlines");
+    expect(arrivalDayOffset("2026-12-24T23:10:00", "2026-12-25T01:15:00")).toBe(1);
+    expect(arrivalDayOffset("2026-12-24T08:00:00", "2026-12-24T10:05:00")).toBe(0);
+    expect(durationLabel(125)).toBe("2g 05p");
+    expect(durationLabel(120)).toBe("2g");
+    expect(durationLabel(45)).toBe("45p");
+    expect(airlineName("vj")).toBe("Vietjet Air");
+    expect(airlineName("ZZ")).toBe("ZZ");
+  });
+});

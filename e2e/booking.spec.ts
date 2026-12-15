@@ -30,7 +30,8 @@ test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấ
   await expect(page.getByText("Đang hiển thị dữ liệu mẫu")).toBeVisible();
 
   // Bộ lọc: chỉ bay thẳng không làm mất hết kết quả.
-  await page.getByLabel("Chỉ bay thẳng").check();
+  await page.locator("label", { hasText: /^Bay thẳng$/ }).click();
+  await expect(page.getByRole("checkbox", { name: "Chỉ bay thẳng" })).toBeChecked();
   await expect(page.getByRole("link", { name: "Chọn" }).first()).toBeVisible();
 
   // 2. Chọn chuyến rẻ nhất.
@@ -83,7 +84,7 @@ test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấ
 test("link tìm kiếm chia sẻ được và giữ cách sắp xếp", async ({ page }) => {
   await page.goto(`/ve-may-bay?tu=SGN&den=DAD&di=${daysFromNow(30)}&nl=2&sx=duration`);
   await expect(page.getByText(/lựa chọn/)).toBeVisible();
-  await expect(page.locator("section select").first()).toHaveValue("duration");
+  await expect(page.getByRole("radio", { name: "Bay nhanh nhất" })).toBeChecked();
   await expect(page.getByRole("heading", { name: /Đà Nẵng \(DAD\)/ })).toContainText("2 khách");
   // Có kết quả thì form thu thành thanh tóm tắt; bấm Sửa mở lại form đã điền sẵn.
   await expect(page.getByRole("combobox", { name: "Điểm đi" })).toBeHidden();
@@ -135,5 +136,18 @@ test.describe("ô tìm trên điện thoại", () => {
     await expect(page.getByText(/· 4 khách$/).first()).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(overflow).toBe(false);
+
+    // Dải ngày: chọn ngày kế tiếp, giữ nguyên số đêm ở lại.
+    await page.getByRole("navigation", { name: "Đổi ngày đi" }).getByRole("button").last().click();
+    await expect(page).toHaveURL(new RegExp(`di=${daysFromNow(8)}&ve=${daysFromNow(12)}`));
+    await expect(page.getByText(/lựa chọn/)).toBeVisible();
+
+    // Lọc trên điện thoại: bảng trượt, lọc theo hãng.
+    await page.getByRole("button", { name: /^Lọc/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Lọc chuyến bay" });
+    await sheet.getByRole("checkbox").first().check();
+    await sheet.getByRole("button", { name: /^Xem \d+ chuyến$/ }).click();
+    await expect(page.getByRole("button", { name: "Lọc (1) ▾" })).toBeVisible();
+    await expect(page.getByText(/lựa chọn khớp bộ lọc/)).toBeVisible();
   });
 });
