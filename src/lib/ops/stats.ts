@@ -31,6 +31,8 @@ export type Dashboard = {
   revenue: number;
   refunded: number;
   paidOrders: number;
+  /** Phí dịch vụ (lãi gộp) của các đơn thanh toán trong kỳ. */
+  serviceFee: number;
   orders: number;
   issued: number;
   searches: number;
@@ -64,7 +66,8 @@ export async function loadDashboard(days: RangeDays, includeInternal = false, no
   const notInternal = includeInternal ? {} : { isInternal: false };
   const orderWhere = { createdAt: { gte: since }, ...notInternal };
 
-  const [paid, refunds, statusRows, providerRows, searchRows, routeRows, dailyOrders, dailyPaid] = await Promise.all([
+  const [fees, paid, refunds, statusRows, providerRows, searchRows, routeRows, dailyOrders, dailyPaid] = await Promise.all([
+    db().flightOrder.aggregate({ where: { paidAt: { gte: since }, ...notInternal }, _sum: { serviceFee: true } }),
     db().payment.aggregate({
       where: { status: "PAID", paidAt: { gte: since }, order: notInternal },
       _sum: { amount: true },
@@ -133,6 +136,7 @@ export async function loadDashboard(days: RangeDays, includeInternal = false, no
     revenue,
     refunded: refunds._sum.amount ?? 0,
     paidOrders,
+    serviceFee: fees._sum.serviceFee ?? 0,
     orders,
     issued,
     searches,

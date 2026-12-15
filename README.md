@@ -60,6 +60,10 @@ E2E_DATABASE_URL=postgresql://tvn:tvn@localhost:5432/tvn_e2e pnpm e2e
 - `/ve-may-bay`: khách tìm chuyến một chiều hoặc khứ hồi. API `POST /api/flights/search` trả 503 khi công tắc `flight.search` tắt, giới hạn 20 lần/phút mỗi IP, nhớ kết quả 5 phút, tìm song song các hệ trong `TRIPOTA_SYSTEMS` (mặc định `VJ,1A`), bỏ chặng hết chỗ và không bao giờ trả `flightValue` cho trình duyệt.
 - `/quan-tri`: đăng nhập email + mật khẩu (scrypt, phiên 7 ngày trong cookie httpOnly, DB chỉ lưu SHA-256 của token, 5 lần thử/phút mỗi IP). Bật/tắt công tắc, xem 20 lệnh gọi Tripota gần nhất. `tripota.issue` và `payment.live` chỉ tài khoản `owner` đổi được.
 
+## Phí dịch vụ
+
+Giá khách thấy = giá nhập Tripota + phí dịch vụ theo bảng `ServiceFeeRule` (chủ sửa ở `/quan-tri/phi-dich-vu`). Mức tính cho mỗi khách mỗi chiều; chọn chính sách khớp cụ thể nhất (hãng, rồi nội địa/quốc tế, rồi ưu tiên). Lựa chọn chuyến lưu giá nhập và phí riêng (`StoredOffer.fee`); đơn lưu `netAmount`, `serviceFee`, `totalAmount` và bản chụp chính sách (`feeRule`). Không có chính sách nào thì phí 0, bán đúng giá nhập. Hóa đơn ở chế độ "chỉ phí dịch vụ" ghi đúng `serviceFee` của đơn.
+
 ## Giữ chỗ (giai đoạn 2)
 
 Luồng khách: tìm chuyến → **Chọn** → `/ve-may-bay/dat-cho` (Tripota `select` kiểm lại giá, nhập người liên hệ và hành khách) → **Giữ chỗ** (`book` với `autoIssue=false`, không trừ tiền) → trang đơn `/ve-may-bay/don/<mã>?t=<mã truy cập>`.

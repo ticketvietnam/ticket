@@ -1,11 +1,15 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import type { OfferFee } from "@/lib/pricing/fees";
 import type { OfferSecret } from "./normalize";
 import type { FlightOffer, SearchInput } from "./types";
 
 /** Lựa chọn đã trả cho khách, giữ phía server để kiểm giá và giữ chỗ. */
 export type StoredOffer = OfferSecret & {
+  /** Giá nhập như Tripota trả về (chưa cộng phí dịch vụ). */
   offer: FlightOffer;
+  /** Phí dịch vụ tính lúc tìm. Không có ở bản lưu trước khi có phí = 0. */
+  fee?: OfferFee;
   input: SearchInput;
   mode: "live" | "mock";
   at: number;

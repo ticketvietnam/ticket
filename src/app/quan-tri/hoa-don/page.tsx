@@ -61,7 +61,7 @@ async function Panel() {
           </select>
         </label>
         <label>
-          Phí dịch vụ mỗi đơn (VND, gồm thuế)
+          Phí ghi hóa đơn khi đơn không có phí dịch vụ (VND, gồm thuế)
           <input name="serviceFee" defaultValue={cfg.serviceFee} inputMode="numeric" disabled={!owner} className={`block w-36 ${box}`} />
         </label>
         <label>
@@ -81,7 +81,8 @@ async function Panel() {
         {owner && <button className="rounded bg-brand px-3 py-1 text-white">Lưu</button>}
       </ActionForm>
       <p className="mt-1 text-xs text-muted">
-        Phí dịch vụ 0 với cách “chỉ phí dịch vụ” = không lập hóa đơn. Hoàn tiền sau khi đã lập: hệ thống đánh dấu “cần điều chỉnh”,
+        Cách “chỉ phí dịch vụ” ghi đúng phí đã thu trên đơn theo{" "}
+        <Link href="/quan-tri/phi-dich-vu" className="underline">chính sách phí dịch vụ</Link>; phí bằng 0 thì không lập hóa đơn. Hoàn tiền sau khi đã lập: hệ thống đánh dấu “cần điều chỉnh”,
         lập hóa đơn điều chỉnh trên phần mềm HĐĐT rồi ghi số vào đây.
       </p>
 

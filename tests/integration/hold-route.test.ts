@@ -68,3 +68,22 @@ describe("API giữ chỗ", () => {
     expect(await db().flightOrder.count()).toBe(0);
   });
 });
+
+describe("phí dịch vụ trên đơn", () => {
+  it("đơn lưu giá nhập, phí, giá bán; khách đồng ý đúng giá bán", async () => {
+    await db().serviceFeeRule.create({ data: { name: "Nội địa", scope: "DOMESTIC", adt: 50_000, chd: 40_000, inf: 0, createdBy: "chu@vidu.vn" } });
+    const r = await searchFlights(searchInput.parse({ from: "HAN", to: "DAD", departDate: "2027-04-08", returnDate: "2027-04-10" }));
+    const offer = r.offers[0];
+    const checked = await (await select(req("/api/flights/select", { offerId: offer.id }))).json();
+    expect(checked.total).toBe(offer.totalPrice);
+    expect(checked.offer.totalPrice).toBe(offer.totalPrice);
+    const res = await hold(req("/api/flights/hold", { offerId: offer.id, contact, passengers: [adult], acceptTerms: true, acceptedTotal: checked.total }));
+    expect(res.status).toBe(200);
+    const o = await db().flightOrder.findUniqueOrThrow({ where: { code: (await res.json()).code } });
+    expect(o.serviceFee).toBe(100_000);
+    expect(o.totalAmount).toBe(o.netAmount! + 100_000);
+    expect(o.totalAmount).toBe(offer.totalPrice);
+    expect((o.itinerary as { totalPrice: number }).totalPrice).toBe(offer.totalPrice);
+    expect(o.feeRule).toMatchObject({ name: "Nội địa", perPax: { adt: 100_000 } });
+  });
+});

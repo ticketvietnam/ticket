@@ -5,6 +5,9 @@ import {
   cancelBooking,
   issueBooking,
   holdOffer,
+  netTotal,
+  offerFee,
+  saleOffer,
   publicMessage,
   retrieveBooking,
   type StoredOffer,
@@ -72,15 +75,20 @@ export async function createHold(
   isInternal: boolean,
 ): Promise<CreateHoldResult> {
   const token = randomBytes(18).toString("base64url");
+  const fee = offerFee(entry);
   const order = await db().flightOrder.create({
     data: {
       code: newOrderCode(),
       status: ORDER_STATUS.holdPending,
       mode: entry.mode,
       system: entry.system,
-      totalAmount: Math.round(entry.checkedTotal ?? entry.offer.totalPrice),
+      totalAmount: netTotal(entry) + fee.total,
+      netAmount: netTotal(entry),
+      serviceFee: fee.total,
+      feeRule: fee.rule ? ({ ...fee.rule, perPax: fee.perPax } as Prisma.InputJsonValue) : undefined,
       currency: entry.offer.currency,
-      itinerary: entry.offer as unknown as Prisma.InputJsonValue,
+      // Khách thấy giá bán: hành trình chụp với giá đã gồm phí.
+      itinerary: saleOffer(entry) as unknown as Prisma.InputJsonValue,
       contactName: contact.name,
       contactEmail: contact.email,
       contactPhone: contact.phone,
@@ -100,7 +108,9 @@ export async function createHold(
       data: {
         status: ORDER_STATUS.held,
         bookingCode: result.bookingCode,
-        totalAmount: result.totalAmount,
+        // Giá nhập theo Tripota lúc giữ chỗ; phí dịch vụ giữ nguyên.
+        netAmount: result.totalAmount,
+        totalAmount: result.totalAmount + fee.total,
         holdExpiresAt: result.expiresAt,
       },
     });

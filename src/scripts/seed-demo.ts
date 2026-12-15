@@ -120,6 +120,7 @@ async function createDemo() {
         bookingCode: s.status === ORDER_STATUS.holdFailed ? null : `MAU${String(i + 1).padStart(3, "0")}`,
         holdExpiresAt: s.holdMs !== undefined ? new Date(now + s.holdMs) : null,
         totalAmount: s.offer.totalPrice,
+        netAmount: s.offer.totalPrice,
         itinerary: { ...s.offer, id: `mau-${i + 1}` } as unknown as Prisma.InputJsonValue,
         contactName: s.contactName,
         contactEmail: CONTACT_EMAIL,

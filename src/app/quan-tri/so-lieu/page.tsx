@@ -40,6 +40,7 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/quan-tri/so-l
 
   const tiles: [string, string, string?][] = [
     ["Thực thu", vnd(s.revenue - s.refunded), s.refunded ? `đã thu ${vnd(s.revenue)}, hoàn ${vnd(s.refunded)}` : undefined],
+    ["Phí dịch vụ (lãi gộp)", vnd(s.serviceFee), s.revenue ? `${rate(s.serviceFee, s.revenue)} tiền thu` : undefined],
     ["Đơn đã thanh toán", num(s.paidOrders), `trên ${num(s.orders)} đơn giữ chỗ`],
     ["Giá trị đơn trung bình", s.paidOrders ? vnd(s.avgOrder) : "–"],
     ["Lượt tìm chuyến", num(s.searches), `${rate(s.orders, s.searches)} thành giữ chỗ`],
@@ -74,7 +75,7 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/quan-tri/so-l
         hoàn trong kỳ.
       </p>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map(([label, value, note]) => (
           <div key={label} className="rounded-lg border border-black/10 p-4">
             <div className="text-sm text-muted">{label}</div>

@@ -308,7 +308,7 @@ function OfferCard({ offer: o, pax }: { offer: FlightOffer; pax: number }) {
         </div>
         <div className="ml-auto flex items-end gap-3">
           <div className="text-right">
-            <div className="text-lg font-bold whitespace-nowrap text-accent tabular-nums">{vnd.format(pax > 1 ? o.totalPrice : o.priceAdt)}</div>
+            <div data-testid="offer-price" className="text-lg font-bold whitespace-nowrap text-accent tabular-nums">{vnd.format(pax > 1 ? o.totalPrice : o.priceAdt)}</div>
             <div className="text-xs text-muted">{pax > 1 ? `Tổng ${pax} khách · ${vnd.format(o.priceAdt)}/người lớn` : "Mỗi người lớn"}</div>
           </div>
           {/* Liên kết phủ cả thẻ: bấm chỗ nào trên thẻ cũng chọn chuyến. */}

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { flagOn } from "@/lib/flag-store";
 import { FLAGS } from "@/lib/flags";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
-import { checkOffer, publicMessage, TripotaError } from "@/lib/tripota";
+import { checkOffer, publicMessage, saleOffer, saleTotal, TripotaError } from "@/lib/tripota";
 
 const allow = createRateLimiter(20, 60_000);
 const body = z.object({ offerId: z.string().min(8).max(40) });
@@ -22,12 +22,13 @@ export async function POST(request: Request) {
 
   try {
     const entry = await checkOffer(parsed.data.offerId);
-    const total = entry.checkedTotal ?? entry.offer.totalPrice;
+    const offer = saleOffer(entry);
+    const total = saleTotal(entry);
     return Response.json(
       {
-        offer: entry.offer,
+        offer,
         total,
-        priceChanged: total !== entry.offer.totalPrice,
+        priceChanged: total !== offer.totalPrice,
         isDomestic: entry.isDomestic ?? true,
         pax: { adt: entry.input.adt, chd: entry.input.chd, inf: entry.input.inf },
         departDate: entry.input.departDate,

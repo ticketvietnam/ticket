@@ -89,7 +89,14 @@ model FlightOrder {
   system          String
   bookingCode     String?
   holdExpiresAt   DateTime?
+  /// Giá bán cho khách = netAmount + serviceFee.
   totalAmount     Int
+  /// Giá nhập: số tiền Tripota tính cho chỗ đã giữ. Null ở đơn tạo trước khi có phí dịch vụ.
+  netAmount       Int?
+  /// Phí dịch vụ của ticketvietnam cộng vào giá nhập (lãi gộp của đơn).
+  serviceFee      Int              @default(0)
+  /// Chính sách phí đã áp (bản chụp: id, tên, mức theo khách) để tra lại sau khi chính sách đổi.
+  feeRule         Json?
   currency        String           @default("VND")
   /// Bản chụp hành trình lúc đặt (không có flightValue).
   itinerary       Json
@@ -307,4 +314,28 @@ model SearchDaily {
 
   @@id([day, route])
   @@index([day])
+}
+
+/// Chính sách phí dịch vụ cộng vào giá nhập Tripota. Mức tính cho mỗi khách mỗi chiều bay.
+/// Chọn chính sách khớp cụ thể nhất: hãng cụ thể hơn "mọi hãng", phạm vi cụ thể hơn "mọi chặng", rồi ưu tiên cao hơn.
+model ServiceFeeRule {
+  id        String    @id @default(uuid())
+  name      String
+  active    Boolean   @default(true)
+  /// Mã hãng bán (marketing carrier) của chặng đầu, ví dụ VJ, VN. Null = mọi hãng.
+  airline   String?
+  /// ALL | DOMESTIC | INTERNATIONAL
+  scope     String    @default("ALL")
+  /// VND mỗi khách mỗi chiều.
+  adt       Int
+  chd       Int
+  inf       Int
+  /// Áp cho lượt tìm trong khoảng này (theo lúc tìm). Null = không giới hạn.
+  validFrom DateTime?
+  validTo   DateTime?
+  priority  Int       @default(0)
+  createdBy String
+  updatedBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
