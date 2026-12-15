@@ -15,6 +15,7 @@ require_once __DIR__ . '/includes/mock.php';
 require_once __DIR__ . '/includes/orders.php';
 require_once __DIR__ . '/includes/shortcodes.php';
 require_once __DIR__ . '/includes/admin.php';
+require_once __DIR__ . '/includes/map.php';
 
 // HPOS (bảng đơn hàng mới của WooCommerce).
 add_action('before_woocommerce_init', function () {
@@ -58,7 +59,7 @@ function tvn_activate() {
 }
 
 add_action('wp_enqueue_scripts', function () {
-    wp_enqueue_style('tvn-flights', plugins_url('assets/tvn.css', __FILE__), [], '0.1.0');
+    wp_enqueue_style('tvn-flights', plugins_url('assets/tvn.css', __FILE__), [], (string) filemtime(__DIR__ . '/assets/tvn.css'));
 });
 
 function tvn_money($v) {
