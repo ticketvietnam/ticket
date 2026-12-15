@@ -67,11 +67,20 @@ function saveRecent(q: SearchInput) {
   }
 }
 
-export function FlightSearch() {
+/**
+ * Ô tìm chuyến và kết quả. `resultsPath`: trang hiện kết quả; đặt ở trang khác (vd. trang chủ)
+ * thì chỉ hiện ô tìm, bấm tìm sẽ chuyển sang trang đó.
+ */
+export function FlightSearch({ resultsPath }: { resultsPath?: string } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const urlQuery = useMemo(() => fromSearchParams(new URLSearchParams(params.toString())), [params]);
+  const base = resultsPath ?? pathname;
+  const onResultsPage = pathname === base;
+  const urlQuery = useMemo(
+    () => (onResultsPage ? fromSearchParams(new URLSearchParams(params.toString())) : null),
+    [params, onResultsPage],
+  );
 
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [roundTrip, setRoundTrip] = useState(false);
@@ -148,8 +157,9 @@ export function FlightSearch() {
   }, [urlQuery, runSearch]);
 
   function go(q: SearchQuery, replace = false) {
-    const url = `${pathname}?${toQueryString(q)}`;
-    if (replace) router.replace(url, { scroll: false });
+    const url = `${base}?${toQueryString(q)}`;
+    if (!onResultsPage) router.push(url);
+    else if (replace) router.replace(url, { scroll: false });
     else router.push(url, { scroll: false });
   }
 
@@ -168,7 +178,7 @@ export function FlightSearch() {
     };
     if (roundTrip && !q.returnDate) return setError("Chọn ngày về.");
     setEditing(false);
-    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (onResultsPage) rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     // Bấm tìm lại đúng điều kiện cũ: URL không đổi nên tìm trực tiếp.
     if (urlQuery && searchKey(urlQuery) === searchKey(q)) void runSearch(q);
     else go({ ...q, sort });
@@ -225,11 +235,11 @@ export function FlightSearch() {
         </div>
         <div className="grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto]">
           <div className="relative grid rounded-xl border border-black/15 sm:grid-cols-2">
-            <div className="pr-14 sm:pr-6">
-              <AirportInput compact name="from" label="Điểm đi" value={form.from} onChange={(c) => set("from", c)} placeholder="Thành phố hoặc mã" />
+            <div className="pr-14 sm:pr-7">
+              <AirportInput compact name="from" label="Điểm đi" value={form.from} onChange={(c) => set("from", c)} placeholder="Thành phố, sân bay" />
             </div>
             <div className="border-t border-black/10 pr-14 sm:border-t-0 sm:border-l sm:pr-0 sm:pl-6">
-              <AirportInput compact name="to" label="Điểm đến" value={form.to} onChange={(c) => set("to", c)} placeholder="Thành phố hoặc mã" />
+              <AirportInput compact name="to" label="Điểm đến" value={form.to} onChange={(c) => set("to", c)} placeholder="Thành phố, sân bay" />
             </div>
             <button
               type="button"

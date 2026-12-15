@@ -151,3 +151,28 @@ test.describe("ô tìm trên điện thoại", () => {
     await expect(page.getByText(/lựa chọn khớp bộ lọc/)).toBeVisible();
   });
 });
+
+test("tìm từ trang chủ chuyển sang trang kết quả", async ({ page }) => {
+  await page.goto("/");
+  const from = page.getByRole("combobox", { name: "Điểm đi" });
+  await from.click();
+  await from.fill("da nang");
+  await page.getByRole("option", { name: /Đà Nẵng/ }).first().click();
+  const to = page.getByRole("combobox", { name: "Điểm đến" });
+  await to.click();
+  await to.fill("han");
+  await page.getByRole("option", { name: /Hà Nội/ }).first().click();
+  await page.getByRole("button", { name: /Ngày đi/ }).click();
+  await page.getByRole("button", { name: longDate(daysFromNow(14)), exact: true }).click();
+  await page.getByRole("button", { name: "Tìm chuyến bay" }).click();
+  await expect(page).toHaveURL(new RegExp(`/ve-may-bay\\?tu=DAD&den=HAN&di=${daysFromNow(14)}`));
+  await expect(page.getByText(/lựa chọn/)).toBeVisible();
+});
+
+test("trang chủ có câu hỏi thường gặp và dữ liệu FAQPage", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Giữ chỗ trước là gì?").click();
+  await expect(page.getByText(/giữ chỗ với hãng bay trong thời hạn/)).toBeVisible();
+  const ld = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(ld ?? "{}")["@type"]).toBe("FAQPage");
+});
