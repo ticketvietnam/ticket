@@ -26,7 +26,8 @@ export async function POST(request: Request) {
 
   try {
     const result = await searchFlights(parsed.data);
-    await recordSearch(parsed.data.from, parsed.data.to, result.offers.length > 0);
+    const q = parsed.data;
+    await recordSearch(q.from, q.to, result.offers.length > 0, { roundTrip: !!q.returnDate, pax: q.adt + q.chd + q.inf });
     return Response.json(result, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     if (err instanceof TripotaError) {

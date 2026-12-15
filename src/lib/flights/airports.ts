@@ -115,3 +115,10 @@ export function searchAirports(query: string, limit = 8): Airport[] {
   });
   return scored.sort((x, y) => y.s - x.s || x.i - y.i).slice(0, limit).map((x) => x.a);
 }
+
+const VN_CODES = new Set(AIRPORTS.filter((a) => a.country === "VN").map((a) => a.code));
+
+/** Sân bay trong nước (theo danh mục; mã lạ coi là quốc tế). */
+export function isVnAirport(code: string | null | undefined): boolean {
+  return !!code && VN_CODES.has(code.toUpperCase());
+}
