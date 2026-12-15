@@ -23,7 +23,7 @@ async function run(fn: () => Promise<string>): Promise<FormState> {
   try {
     const ok = await fn();
     revalidatePath("/quan-tri/yeu-cau");
-    revalidatePath("/quan-tri/don-hang");
+    revalidatePath("/quan-tri/don-hang", "layout");
     return { ok };
   } catch (err) {
     if (err instanceof AfterSalesError) return { error: err.message };

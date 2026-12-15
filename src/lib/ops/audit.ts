@@ -27,6 +27,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "order.approve_issue": "Duyệt xuất vé",
   "order.retry_issue": "Xuất vé lại",
   "order.give_up_issue": "Dừng xuất vé",
+  "order.export": "Xuất CSV đơn hàng",
   "email.resend": "Gửi lại email",
   "request.quote": "Báo phí đổi/hoàn",
   "request.reject": "Từ chối yêu cầu",

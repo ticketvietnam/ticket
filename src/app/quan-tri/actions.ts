@@ -74,7 +74,7 @@ export async function cancelOrder(form: FormData): Promise<void> {
   } catch {
     // Lỗi đã ghi vào lastError của đơn, hiện trên trang.
   }
-  revalidatePath("/quan-tri/don-hang");
+  revalidatePath("/quan-tri/don-hang", "layout");
 }
 
 export async function refreshOrder(form: FormData): Promise<void> {
@@ -88,7 +88,7 @@ export async function refreshOrder(form: FormData): Promise<void> {
       data: { lastError: `Kiểm tra lỗi: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500) },
     });
   }
-  revalidatePath("/quan-tri/don-hang");
+  revalidatePath("/quan-tri/don-hang", "layout");
 }
 
 /** Đóng đơn kẹt ở bước giữ chỗ sau khi nhân viên đã kiểm tra trên Tripota (không có chỗ, hoặc đã hủy tay). */
@@ -96,7 +96,7 @@ export async function closeStuckOrder(form: FormData): Promise<void> {
   const admin = await requireAdmin();
   const id = String(form.get("id") ?? "");
   if (await closeStuckHold(id, admin.email)) await audit({ actor: admin.email, action: "order.close_stuck", target: id });
-  revalidatePath("/quan-tri/don-hang");
+  revalidatePath("/quan-tri/don-hang", "layout");
 }
 
 /** Chủ doanh nghiệp xác nhận khách đã chuyển khoản (ngoài cổng thanh toán). */
@@ -116,7 +116,7 @@ export async function confirmManualPayment(form: FormData): Promise<void> {
       data: { lastError: `Xác nhận thanh toán lỗi: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500) },
     });
   }
-  revalidatePath("/quan-tri/don-hang");
+  revalidatePath("/quan-tri/don-hang", "layout");
 }
 
 /** Gửi lại một email của đơn (chỉ chủ doanh nghiệp, tránh gửi nhầm hàng loạt cho khách). */
@@ -127,7 +127,7 @@ export async function resendEmail(form: FormData): Promise<void> {
   if (!id) return;
   await requeueEmail(id);
   await audit({ actor: admin.email, action: "email.resend", target: id });
-  revalidatePath("/quan-tri/don-hang");
+  revalidatePath("/quan-tri/don-hang", "layout");
 }
 
 /** Chủ doanh nghiệp duyệt xuất vé cho đơn vượt hạn mức. Vẫn cần công tắc xuất vé đang bật. */
@@ -137,7 +137,7 @@ export async function approveIssue(form: FormData): Promise<void> {
   const id = String(form.get("id") ?? "");
   await db().flightOrder.updateMany({ where: { id, status: "PAID" }, data: { issueApprovedBy: admin.email } });
   await audit({ actor: admin.email, action: "order.approve_issue", target: id });
-  revalidatePath("/quan-tri/don-hang");
+  revalidatePath("/quan-tri/don-hang", "layout");
 }
 
 export async function saveSettings(form: FormData): Promise<void> {
