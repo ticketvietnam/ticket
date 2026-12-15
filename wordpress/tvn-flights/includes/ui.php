@@ -146,29 +146,30 @@ function tvn_logo($light = false) {
     return '<span class="tvn-logo-word">ticket<b>vietnam</b></span>';
 }
 
-function tvn_nav_links() {
-    return [
-        [tvn_page_url('tvn_page_search'), 'Vé máy bay'],
-        [tvn_page_url('tvn_page_lookup'), 'Tra cứu đặt chỗ'],
-        [home_url('/#cau-hoi'), 'Hỗ trợ'],
-    ];
+function tvn_nav_links($all = false) {
+    // Đầu trang máy tính: tra cứu là nút riêng bên phải; chân trang và menu di động: đủ cả ba.
+    $l = [[tvn_page_url('tvn_page_search'), 'Vé máy bay']];
+    if ($all) $l[] = [tvn_page_url('tvn_page_lookup'), 'Tra cứu đặt chỗ'];
+    $l[] = [home_url('/#cau-hoi'), 'Hỗ trợ'];
+    return $l;
 }
 
 add_action('wp_body_open', function () {
     if (!tvn_chrome_on()) return;
     $phone = tvn_business('phone');
-    $over = is_front_page(); ?>
+    $over = false; // UI 2.0: đầu trang trắng 56px trên mọi trang ?>
     <header class="tvn-hd<?php echo $over ? ' is-over' : ''; ?>">
         <div class="tvn-hd-in">
             <a class="tvn-logo" href="<?php echo esc_url(home_url('/')); ?>" aria-label="TicketVietnam, về trang chủ"><?php echo tvn_logo(); ?></a>
             <nav class="tvn-nav" aria-label="Chính">
-                <?php foreach (tvn_nav_links() as [$u, $l]): ?><a href="<?php echo esc_url($u); ?>"><?php echo esc_html($l); ?></a><?php endforeach; ?>
+                <?php $here = (string) get_permalink(get_queried_object_id()); foreach (tvn_nav_links() as [$u, $l]): ?><a href="<?php echo esc_url($u); ?>"<?php echo $here && untrailingslashit($here) === untrailingslashit($u) ? ' aria-current="page"' : ''; ?>><?php echo esc_html($l); ?></a><?php endforeach; ?>
             </nav>
-            <?php if ($phone): ?><a class="tvn-hd-phone" href="tel:<?php echo esc_attr(preg_replace('/[^\d+]/', '', $phone)); ?>"><?php echo tvn_icon('phone', 18); ?><span><?php echo esc_html($phone); ?></span></a><?php endif; ?>
+            <?php if ($phone): ?><a class="tvn-hd-phone" href="tel:<?php echo esc_attr(preg_replace('/[^\d+]/', '', $phone)); ?>" aria-label="Gọi hỗ trợ <?php echo esc_attr($phone); ?>"><?php echo tvn_icon('phone', 16); ?><span><?php echo esc_html($phone); ?></span></a><?php endif; ?>
+            <a class="tvn-hd-lookup" href="<?php echo esc_url(tvn_page_url('tvn_page_lookup')); ?>"><?php echo tvn_icon('ticket', 16); ?><span>Tra cứu đặt chỗ</span></a>
             <details class="tvn-mnav">
                 <summary aria-label="Mở menu"><?php echo tvn_icon('menu', 24); ?></summary>
                 <div class="tvn-mnav-panel">
-                    <?php foreach (tvn_nav_links() as [$u, $l]): ?><a href="<?php echo esc_url($u); ?>"><?php echo esc_html($l); ?></a><?php endforeach; ?>
+                    <?php foreach (tvn_nav_links(true) as [$u, $l]): ?><a href="<?php echo esc_url($u); ?>"><?php echo esc_html($l); ?></a><?php endforeach; ?>
                     <?php if ($phone): ?><a href="tel:<?php echo esc_attr(preg_replace('/[^\d+]/', '', $phone)); ?>"><?php echo tvn_icon('phone', 18); ?> <?php echo esc_html($phone); ?></a><?php endif; ?>
                 </div>
             </details>
@@ -202,7 +203,7 @@ add_action('wp_footer', function () {
             </div>
             <nav class="tvn-ft-col" aria-label="Dịch vụ">
                 <h2>Dịch vụ</h2>
-                <?php foreach (tvn_nav_links() as [$u, $l]): ?><a href="<?php echo esc_url($u); ?>"><?php echo esc_html($l); ?></a><?php endforeach; ?>
+                <?php foreach (tvn_nav_links(true) as [$u, $l]): ?><a href="<?php echo esc_url($u); ?>"><?php echo esc_html($l); ?></a><?php endforeach; ?>
             </nav>
             <nav class="tvn-ft-col" aria-label="Chính sách">
                 <h2>Chính sách</h2>

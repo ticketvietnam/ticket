@@ -257,8 +257,20 @@
       if (!isRound()) f.ve.value = '';
       else if (!f.ve.value) { e.preventDefault(); calendar(f.di.value ? 've' : 'di'); return; }
       var go = form.querySelector('.tvn-sx-go'); go.classList.add('is-busy');
+      skeleton(form);
     });
     syncTrip(); paintPax();
+  }
+
+  /* Khung chờ khi đang tìm: ẩn kết quả cũ, hiện 3 thẻ xám (không dịch bố cục khi trang mới tải về). */
+  function skeleton(form) {
+    if (document.querySelector('.tvn-skel')) return;
+    var host = form.closest('.tvn-sum') || form.closest('.tvn-hero2-search') || form;
+    var sk = document.createElement('div');
+    sk.className = 'tvn-skel'; sk.setAttribute('role', 'status');
+    sk.innerHTML = '<span class="tvn-skel-t">Đang tìm chuyến bay phù hợp…</span>' + new Array(4).join('<div class="tvn-skel-c"><i></i><i></i><i></i></div>');
+    [].forEach.call(document.querySelectorAll('.tvn-res,.tvn-days,.tvn-steps,.tvn-empty,.tvn-err'), function (n) { n.hidden = true; });
+    host.parentNode.insertBefore(sk, host.nextSibling);
   }
 
   function init() { [].forEach.call(document.querySelectorAll('[data-tvn-search]'), enhance); }

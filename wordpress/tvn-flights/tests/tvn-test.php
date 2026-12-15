@@ -133,6 +133,16 @@ $pf = tvn_preflight(false);
 $names = array_column($pf, 1);
 $t('kiem tra san sang co du nhom', in_array('Đủ hằng cấu hình', $names, true) && in_array('Tự xuất vé sau thanh toán', $names, true) && in_array('Khóa sửa mã trong wp-admin', $names, true));
 $t('tat XML-RPC, chan liet ke user', !apply_filters('xmlrpc_enabled', true) && apply_filters('wp_sitemaps_add_provider', 'x', 'users') === false);
+// UI 2.0 (0.6.0)
+$tv = wc_create_order(); $tv->set_status('pending'); $tv->update_meta_data('_tvn_hold_deadline', time() + 3600); $tv->save();
+$st1 = tvn_status_view($tv)['key'];
+$tv->set_status('processing'); $tv->save(); $st2 = tvn_status_view($tv);
+$tv->set_status('completed'); $tv->save(); $st3 = tvn_status_view($tv);
+$tv->delete(true);
+$t('trang thai giao dich anh xa dung', in_array($st1, ['cho-tt', 'het-han'], true) && $st2['key'] === 'da-tt' && $st2['ticket'] === 'Đang xuất' && $st3['key'] === 'da-xuat' && $st3['ticket'] === 'Đã xuất', "$st1/{$st2['key']}/{$st3['key']}");
+$t('hotline va ten tam', tvn_business('phone') === '0865577177' && tvn_business('brand') === 'TicketVietnam');
+$res2 = tvn_render_results(tvn_mock_search('HAN', 'SGN', wp_date('Y-m-d', time() + 9 * DAY_IN_SECONDS), null, 1, 0, 0), 'mock', ['tu' => 'HAN', 'den' => 'SGN', 'di' => wp_date('Y-m-d', time() + 9 * DAY_IN_SECONDS), 've' => '', 'nl' => 1, 'te' => 0, 'eb' => 0]);
+$t('ket qua co cot loc, sap xep, chi tiet ve', str_contains($res2, 'data-filters') && str_contains($res2, 'data-sort-v="nhanh"') && str_contains($res2, 'tvn-fc-more') && str_contains($res2, 'data-kg='));
 // dọn dẹp
 foreach ($ids as $id) { $ord = wc_get_order($id); if ($ord) $ord->delete(true); as_unschedule_all_actions('tvn_expire_hold', ['order_id' => $id], 'tvn'); }
 if ($old_rules === null) delete_option('tvn_fee_rules'); else update_option('tvn_fee_rules', $old_rules);

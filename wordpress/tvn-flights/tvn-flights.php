@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TicketVietnam – Vé máy bay
  * Description: Bán vé máy bay trên WooCommerce qua Tripota Flight Hub: tìm chuyến, đặt vé 5 bước, kiểm giá, giữ chỗ, thanh toán VNPay/payOS, xuất vé có hạn mức, mặt vé, email nhắc bay, yêu cầu đổi/hoàn, đối soát, số liệu, hóa đơn, vai trò Kế toán/CSKH, phí dịch vụ theo chính sách, bản đồ chặng bay. Chưa cấu hình Tripota thì dùng dữ liệu mẫu.
- * Version: 0.5.6
+ * Version: 0.6.0
  * Author: TicketVietnam
  * Requires at least: 6.5
  * Requires PHP: 8.1
@@ -13,7 +13,7 @@
 if (!defined('ABSPATH')) exit;
 
 define('TVN_FLIGHTS_FILE', __FILE__);
-define('TVN_UI_VERSION', '0.5.6');
+define('TVN_UI_VERSION', '0.6.0');
 
 require_once __DIR__ . '/includes/mock.php';
 require_once __DIR__ . '/includes/tripota.php';
@@ -33,6 +33,7 @@ require_once __DIR__ . '/includes/routes.php';
 require_once __DIR__ . '/includes/home.php';
 require_once __DIR__ . '/includes/results.php';
 require_once __DIR__ . '/includes/route-pages.php';
+require_once __DIR__ . '/includes/ui2.php';
 
 // HPOS (bảng đơn hàng mới của WooCommerce).
 add_action('before_woocommerce_init', function () {

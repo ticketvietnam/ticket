@@ -92,7 +92,7 @@ function tvn_render_results($offers, $mode = 'mock', $q = null) {
     echo tvn_steps_nav(0, 0, null);
     if ($q) echo tvn_date_strip($q);
     if (!$offers): ?>
-      <div class="tvn-empty"><?php echo tvn_icon('plane', 28); ?><p><b>Không còn chuyến phù hợp cho ngày này.</b><br>Thử chọn ngày khác ở dải ngày phía trên hoặc đổi chặng bay.</p></div>
+      <div class="tvn-empty" role="status"><?php echo tvn_icon('plane', 28); ?><p><b>Không còn chuyến phù hợp cho ngày này.</b><br>Thử chọn ngày khác ở dải ngày phía trên hoặc đổi chặng bay.</p></div>
     <?php return ob_get_clean(); endif;
     $carriers = [];
     foreach ($offers as $o) foreach ($o['legs'] as $l) $carriers[$l['carrier']] = $al[$l['carrier']] ?? $l['carrier'];
@@ -100,19 +100,36 @@ function tvn_render_results($offers, $mode = 'mock', $q = null) {
     wp_enqueue_script('tvn-results', plugins_url('assets/tvn-results.js', __DIR__), [], (string) filemtime(plugin_dir_path(__DIR__) . 'assets/tvn-results.js'), ['in_footer' => true, 'strategy' => 'defer']);
     ?>
     <div class="tvn-res" data-tvn-results>
+      <aside class="tvn-filt" aria-label="Bộ lọc">
+        <button type="button" class="tvn-filt-tg" aria-expanded="false" aria-controls="tvn-filt-p" hidden><?php echo tvn_icon('sliders-horizontal', 16); ?> Bộ lọc <span data-fcount></span></button>
+        <div class="tvn-filt-p" id="tvn-filt-p" data-filters hidden>
+          <div class="tvn-filt-g" role="group" aria-labelledby="tvn-fg-stop"><h3 id="tvn-fg-stop">Điểm dừng</h3>
+            <button type="button" class="tvn-chip2" data-f="thang" aria-pressed="false">Chỉ bay thẳng</button>
+          </div>
+          <div class="tvn-filt-g" role="group" aria-labelledby="tvn-fg-time"><h3 id="tvn-fg-time">Giờ cất cánh</h3>
+            <?php foreach ([['sang', 'sunrise', 'Sáng', '05–12h'], ['chieu', 'sun', 'Chiều', '12–18h'], ['toi', 'sunset', 'Tối', '18–24h'], ['dem', 'moon', 'Đêm', '00–05h']] as [$k, $ic, $lb, $hr]): ?>
+              <button type="button" class="tvn-chip2" data-f="gio" data-v="<?php echo $k; ?>" aria-pressed="false"><?php echo tvn_icon($ic, 15); ?> <?php echo esc_html($lb); ?> <small><?php echo esc_html($hr); ?></small></button>
+            <?php endforeach; ?>
+          </div>
+          <div class="tvn-filt-g" role="group" aria-labelledby="tvn-fg-bag"><h3 id="tvn-fg-bag">Hành lý</h3>
+            <button type="button" class="tvn-chip2" data-f="kg" aria-pressed="false"><?php echo tvn_icon('luggage', 15); ?> Có hành lý ký gửi</button>
+          </div>
+          <?php if (count($carriers) > 1): ?>
+          <div class="tvn-filt-g" role="group" aria-labelledby="tvn-fg-al"><h3 id="tvn-fg-al">Hãng hàng không</h3>
+            <?php foreach ($carriers as $c => $name): ?>
+              <button type="button" class="tvn-chip2" data-f="hang" data-v="<?php echo esc_attr($c); ?>" aria-pressed="false"><?php echo tvn_airline_badge($c) . ' ' . esc_html($name); ?></button>
+            <?php endforeach; ?>
+          </div>
+          <?php endif; ?>
+          <button type="button" class="tvn-link tvn-filt-reset" data-reset>Bỏ tất cả bộ lọc</button>
+        </div>
+      </aside>
+      <div class="tvn-res-main">
       <div class="tvn-res-bar">
         <p class="tvn-count" aria-live="polite"><b data-count><?php echo $count; ?></b> chuyến<?php echo $mode === 'mock' ? ' · dữ liệu mẫu' : ''; ?></p>
-        <label class="tvn-sort"><span class="screen-reader-text">Sắp xếp</span><?php echo tvn_icon('sliders-horizontal', 16); ?>
-          <select data-sort><option value="gia">Giá thấp nhất</option><option value="som">Cất cánh sớm nhất</option><option value="nhanh">Bay nhanh nhất</option></select></label>
-      </div>
-      <div class="tvn-chips" role="group" aria-label="Lọc chuyến" hidden>
-        <button type="button" class="tvn-chip2" data-f="thang" aria-pressed="false">Bay thẳng</button>
-        <?php foreach ([['sang', 'sunrise', 'Sáng'], ['chieu', 'sun', 'Chiều'], ['toi', 'sunset', 'Tối'], ['dem', 'moon', 'Đêm']] as [$k, $ic, $lb]): ?>
-          <button type="button" class="tvn-chip2" data-f="gio" data-v="<?php echo $k; ?>" aria-pressed="false"><?php echo tvn_icon($ic, 15) . ' ' . esc_html($lb); ?></button>
-        <?php endforeach; ?>
-        <?php if (count($carriers) > 1) foreach ($carriers as $c => $name): ?>
-          <button type="button" class="tvn-chip2" data-f="hang" data-v="<?php echo esc_attr($c); ?>" aria-pressed="false"><?php echo tvn_airline_badge($c) . ' ' . esc_html($name); ?></button>
-        <?php endforeach; ?>
+        <div class="tvn-sorts" role="group" aria-label="Sắp xếp" data-sorts hidden>
+          <button type="button" data-sort-v="gia" aria-pressed="true">Rẻ nhất</button><button type="button" data-sort-v="som" aria-pressed="false">Bay sớm nhất</button><button type="button" data-sort-v="nhanh" aria-pressed="false">Nhanh nhất</button>
+        </div>
       </div>
       <p class="tvn-note"><?php echo tvn_icon('info', 14); ?> Giá là tổng tiền cho cả đoàn, đã gồm phí dịch vụ. Hành lý và điều kiện đổi, hoàn theo hạng vé của hãng.</p>
       <ol class="tvn-fcs">
@@ -122,8 +139,10 @@ function tvn_render_results($offers, $mode = 'mock', $q = null) {
           $dur = array_sum(array_column($o['legs'], 'duration'));
           $direct = !array_filter($o['legs'], fn($l) => !empty($l['stops']));
           $cs = array_unique(array_column($o['legs'], 'carrier'));
-          $minSeats = min(array_map(fn($l) => (int) $l['seats'], $o['legs'])); ?>
-        <li class="tvn-fc" data-gia="<?php echo (int) $o['total']; ?>" data-som="<?php echo esc_attr(str_replace(':', '', $dep)); ?>" data-nhanh="<?php echo (int) $dur; ?>" data-gio="<?php echo tvn_daypart($dep); ?>" data-hang="<?php echo esc_attr(implode(' ', $cs)); ?>" data-thang="<?php echo $direct ? 1 : 0; ?>" data-i="<?php echo (int) $i; ?>">
+          $kg = !array_filter($o['legs'], fn($l) => empty($l['checked']));
+          $minSeats = min(array_map(fn($l) => (int) $l['seats'], $o['legs']));
+          [$na, $nc, $ni] = tvn_offer_pax($o); ?>
+        <li class="tvn-fc" data-gia="<?php echo (int) $o['total']; ?>" data-som="<?php echo esc_attr(str_replace(':', '', $dep)); ?>" data-nhanh="<?php echo (int) $dur; ?>" data-gio="<?php echo tvn_daypart($dep); ?>" data-hang="<?php echo esc_attr(implode(' ', $cs)); ?>" data-thang="<?php echo $direct ? 1 : 0; ?>" data-kg="<?php echo $kg ? 1 : 0; ?>" data-i="<?php echo (int) $i; ?>">
           <div class="tvn-fc-main">
           <?php foreach ($o['legs'] as $n => $l):
               $s = substr($l['start'], 11, 5); $e = substr($l['end'], 11, 5); ?>
@@ -143,16 +162,38 @@ function tvn_render_results($offers, $mode = 'mock', $q = null) {
               <li class="<?php echo $first['no_refund'] ? 'is-no' : ''; ?>"><?php echo tvn_icon('refresh-ccw', 14); ?> <?php echo $first['no_refund'] ? 'Không hoàn' : 'Hoàn, đổi có phí'; ?></li>
               <?php if ($minSeats > 0 && $minSeats <= 5): ?><li class="is-warn"><?php echo tvn_icon('users', 14); ?> Còn <?php echo $minSeats; ?> chỗ</li><?php endif; ?>
             </ul>
+            <details class="tvn-fc-more">
+              <summary><?php echo tvn_icon('chevron-down', 16); ?> Chi tiết chuyến bay và điều kiện vé</summary>
+              <div class="tvn-fc-more-b">
+                <?php foreach ($o['legs'] as $n => $l): ?>
+                <dl class="tvn-kv">
+                  <div><dt><?php echo count($o['legs']) > 1 ? ($n ? 'Chiều về' : 'Chiều đi') : 'Hành trình'; ?></dt><dd><?php echo esc_html(tvn_airport_name($l['from']) . ' → ' . tvn_airport_name($l['to'])); ?></dd></div>
+                  <div><dt>Ngày, giờ</dt><dd><?php echo esc_html(tvn_short_date(substr($l['start'], 0, 10)) . ' · ' . substr($l['start'], 11, 5) . ' – ' . substr($l['end'], 11, 5)); ?></dd></div>
+                  <div><dt>Chuyến bay</dt><dd><?php echo esc_html($l['flight'] . ' · ' . tvn_dur((int) $l['duration']) . ' · ' . (empty($l['stops']) ? 'bay thẳng' : (int) $l['stops'] . ' điểm dừng')); ?></dd></div>
+                  <div><dt>Hạng vé</dt><dd><?php echo esc_html(tvn_cabin_label($l['class']) . ' (hạng ' . $l['class'] . ')'); ?></dd></div>
+                  <div><dt>Hành lý</dt><dd><?php echo esc_html('Xách tay ' . ($l['hand'] ?: 'theo hãng') . ' · ' . ($l['checked'] ? 'ký gửi ' . $l['checked'] : 'chưa gồm ký gửi')); ?></dd></div>
+                  <div><dt>Đổi, hoàn</dt><dd><?php echo $l['no_refund'] ? 'Không hoàn tiền. Đổi theo quy định của hãng, nếu hạng vé cho phép.' : 'Được đổi, hoàn có thu phí theo quy định của hãng.'; ?></dd></div>
+                </dl>
+                <?php endforeach; ?>
+                <table class="tvn-pbd"><caption class="screen-reader-text">Chi tiết giá</caption>
+                  <tr><th scope="row">Giá vé hãng (<?php echo esc_html(tvn_pax_label($na, $nc, $ni)); ?>)</th><td><?php echo esc_html(tvn_money($o['net'])); ?></td></tr>
+                  <tr><th scope="row">Phí dịch vụ</th><td><?php echo esc_html(tvn_money($o['service_fee'] ?? 0)); ?></td></tr>
+                  <tr class="is-total"><th scope="row">Tổng thanh toán</th><td><?php echo esc_html(tvn_money($o['total'])); ?></td></tr>
+                </table>
+                <p class="tvn-small tvn-muted">Phí đổi, hoàn cụ thể do hãng báo khi có yêu cầu. Giá được kiểm tra lại với hãng trước khi giữ chỗ.</p>
+              </div>
+            </details>
           </div>
           <div class="tvn-fc-buy">
             <span class="tvn-fc-total"><?php echo esc_html(tvn_money($o['total'])); ?></span>
-            <span class="tvn-fc-sub"><?php echo esc_html('Tổng cho ' . tvn_pax_label(...array_values(tvn_offer_pax($o)))); ?></span>
-            <a class="tvn-btn" href="<?php echo esc_url(tvn_page_url('tvn_page_book', ['offer' => $o['id']])); ?>">Chọn <?php echo tvn_icon('arrow-right', 18); ?></a>
+            <span class="tvn-fc-sub"><?php echo esc_html('Tổng cho ' . tvn_pax_label($na, $nc, $ni)); ?></span>
+            <a class="tvn-btn" href="<?php echo esc_url(tvn_page_url('tvn_page_book', ['offer' => $o['id']])); ?>" aria-label="<?php echo esc_attr('Chọn chuyến ' . $first['flight'] . ' lúc ' . $dep . ', ' . tvn_money($o['total'])); ?>">Chọn <?php echo tvn_icon('arrow-right', 18); ?></a>
           </div>
         </li>
       <?php endforeach; ?>
       </ol>
-      <p class="tvn-empty is-filter" hidden>Không có chuyến khớp bộ lọc. <button type="button" class="tvn-link" data-reset>Bỏ lọc</button></p>
+      <div class="tvn-empty is-filter" hidden><?php echo tvn_icon('sliders-horizontal', 24); ?><p><b>Không có chuyến khớp bộ lọc.</b><br><button type="button" class="tvn-link" data-reset>Bỏ tất cả bộ lọc</button></p></div>
+      </div>
     </div>
     <?php return ob_get_clean();
 }
@@ -161,4 +202,10 @@ function tvn_render_results($offers, $mode = 'mock', $q = null) {
 function tvn_offer_pax($o) {
     $p = $o['pax'] ?? [];
     return [(int) ($p['adt'] ?? $p['nl'] ?? 1), (int) ($p['chd'] ?? $p['te'] ?? 0), (int) ($p['inf'] ?? $p['eb'] ?? 0)];
+}
+
+/** Tên sân bay dạng "Hà Nội (HAN)". */
+function tvn_airport_name($code) {
+    $ap = tvn_airports();
+    return isset($ap[$code]) ? $ap[$code][0] . ' (' . $code . ')' : $code;
 }
