@@ -16,7 +16,7 @@ function tvn_order_meta_box($post_or_order) {
     $id = $order->get_id();
     $live = $order->get_meta('_tvn_mode') === 'live';
     echo tvn_booking_html($order);
-    printf('<p>Nguồn: <strong>%s</strong> (hệ %s) · Giá nhập: %s · Phí dịch vụ: %s%s</p>',
+    if (current_user_can('tvn_finance')) printf('<p>Nguồn: <strong>%s</strong> (hệ %s) · Giá nhập: %s · Phí dịch vụ: %s%s</p>',
         $live ? 'Tripota thật' : 'Dữ liệu mẫu', esc_html($order->get_meta('_tvn_system') ?: 'MOCK'),
         esc_html(tvn_money($order->get_meta('_tvn_net'))), esc_html(tvn_money($order->get_meta('_tvn_service_fee'))),
         $order->get_meta('_tvn_fee_rule') ? ' (' . esc_html($order->get_meta('_tvn_fee_rule')) . ')' : '');
@@ -31,17 +31,20 @@ function tvn_order_meta_box($post_or_order) {
             $confirm ? ' onclick="return confirm(' . esc_attr(wp_json_encode($confirm)) . ')"' : '', esc_html($label));
     };
     echo '<p>';
-    if ($live) $btn('tvn_recheck', 'Kiểm tra trên hãng');
-    if ($order->has_status(['processing', 'on-hold']) && !$order->get_meta('_tvn_tickets') && $state !== 'unknown' && $state !== 'issuing') {
+    if ($live && current_user_can('tvn_ops')) $btn('tvn_recheck', 'Kiểm tra trên hãng');
+    if ($order->has_status(['processing', 'on-hold']) && !$order->get_meta('_tvn_tickets') && $state !== 'unknown' && $state !== 'issuing' && current_user_can('tvn_system')) {
         $btn('tvn_issue', 'Duyệt và xuất vé', $live ? 'Xuất vé sẽ TRỪ TIỀN đại lý trên Tripota. Tiếp tục?' : 'Xuất vé (dữ liệu mẫu)?', true);
     }
-    if ($order->has_status('pending')) $btn('tvn_cancel', 'Hủy giữ chỗ', 'Hủy giữ chỗ trên hãng và hủy đơn?');
+    printf('<a class="button" href="%s" target="_blank">Mặt vé</a> ', esc_url(add_query_arg('gia', 1, tvn_eticket_url($order))));
+    if ($order->get_meta('_tvn_refund_due')) echo '<strong style="color:#b32d2e">Tiền về sau khi hủy giữ chỗ: cần hoàn tiền cho khách.</strong> ';
+    if ($order->has_status('pending') && current_user_can('tvn_ops')) $btn('tvn_cancel', 'Hủy giữ chỗ', 'Hủy giữ chỗ trên hãng và hủy đơn?');
     echo '</p>';
 }
 
 function tvn_admin_order_action($action) {
     $id = (int) ($_GET['order_id'] ?? 0);
-    if (!current_user_can('edit_shop_orders') || !wp_verify_nonce($_GET['_wpnonce'] ?? '', $action . '_' . $id)) wp_die('Không có quyền.');
+    $cap = ['tvn_issue' => 'tvn_system', 'tvn_recheck' => 'tvn_ops', 'tvn_cancel' => 'tvn_ops'][$action] ?? 'tvn_system';
+    if (!current_user_can($cap) || !wp_verify_nonce($_GET['_wpnonce'] ?? '', $action . '_' . $id)) wp_die('Không có quyền.');
     $order = wc_get_order($id);
     if (!$order) wp_die('Không tìm thấy đơn.');
     return $order;
@@ -101,9 +104,10 @@ add_action('manage_shop_order_posts_custom_column', function ($col, $id) {
 
 // Trang cài đặt: WooCommerce → Vé máy bay.
 add_action('admin_menu', function () {
-    add_submenu_page('woocommerce', 'Vé máy bay', 'Vé máy bay', 'manage_woocommerce', 'tvn-flights', 'tvn_settings_page');
+    add_submenu_page('woocommerce', 'Vé máy bay', 'Vé máy bay', 'tvn_system', 'tvn-flights', 'tvn_settings_page');
 });
 add_action('admin_init', function () {
+    register_setting('tvn_flights', 'tvn_payment_live', ['type' => 'string', 'sanitize_callback' => fn($v) => $v === 'yes' ? 'yes' : 'no']);
     register_setting('tvn_flights', 'tvn_issue_enabled', ['type' => 'string', 'sanitize_callback' => fn($v) => $v === 'yes' ? 'yes' : 'no']);
     foreach (['tvn_issue_daily_limit', 'tvn_issue_max_amount', 'tvn_hold_active_limit', 'tvn_hold_daily_limit'] as $o) {
         register_setting('tvn_flights', $o, ['type' => 'integer', 'sanitize_callback' => 'absint']);
@@ -111,7 +115,7 @@ add_action('admin_init', function () {
 });
 
 add_action('admin_post_tvn_tp_test', function () {
-    if (!current_user_can('manage_woocommerce') || !wp_verify_nonce($_GET['_wpnonce'] ?? '', 'tvn_tp_test')) wp_die('Không có quyền.');
+    if (!current_user_can('tvn_system') || !wp_verify_nonce($_GET['_wpnonce'] ?? '', 'tvn_tp_test')) wp_die('Không có quyền.');
     if (tvn_tp_mode() !== 'live') tvn_admin_back('Đang ở chế độ dữ liệu mẫu (thiếu cấu hình hoặc TVN_TRIPOTA_MODE=mock): chỉ thử đăng nhập khi đã đủ cấu hình.');
     try {
         tvn_tp_token(true);
@@ -122,7 +126,7 @@ add_action('admin_post_tvn_tp_test', function () {
 });
 
 add_action('admin_post_tvn_fee_rules', function () {
-    if (!current_user_can('manage_woocommerce') || !wp_verify_nonce($_POST['_wpnonce'] ?? '', 'tvn_fee_rules')) wp_die('Không có quyền.');
+    if (!current_user_can('tvn_system') || !wp_verify_nonce($_POST['_wpnonce'] ?? '', 'tvn_fee_rules')) wp_die('Không có quyền.');
     $rules = [];
     foreach ((array) ($_POST['r'] ?? []) as $r) {
         $name = sanitize_text_field(wp_unslash($r['name'] ?? ''));
@@ -158,6 +162,7 @@ function tvn_settings_page() {
         <form method="post" action="options.php">
             <?php settings_fields('tvn_flights'); ?>
             <table class="form-table">
+                <tr><th>Thanh toán thật cho khách</th><td><label><input type="checkbox" name="tvn_payment_live" value="yes" <?php checked(get_option('tvn_payment_live'), 'yes'); ?>> Bật (khách thấy VNPay/payOS cho đơn Tripota thật)</label><p class="description">Tắt thì chỉ quản trị viên thấy cổng thật (để thử sandbox). Khóa cổng: <?php echo tvn_vnpay_cfg() ? 'VNPay có' : 'VNPay chưa có'; ?>, <?php echo tvn_payos_cfg() ? 'payOS có' : 'payOS chưa có'; ?> (hằng TVN_VNPAY_*, TVN_PAYOS_* trong wp-config.php). Cảnh báo Telegram: <?php echo tvn_const('TVN_TELEGRAM_BOT_TOKEN') && tvn_const('TVN_TELEGRAM_CHAT_ID') ? 'có' : 'chưa cấu hình (TVN_TELEGRAM_*)'; ?>.</p></td></tr>
                 <tr><th>Tự xuất vé thật sau khi thanh toán</th><td><label><input type="checkbox" name="tvn_issue_enabled" value="yes" <?php checked(get_option('tvn_issue_enabled'), 'yes'); ?>> Bật (xuất vé trừ tiền đại lý trên Tripota)</label><p class="description">Tắt thì đơn đã thanh toán chờ nhân viên bấm "Duyệt và xuất vé". Đơn dữ liệu mẫu luôn tự xuất.</p></td></tr>
                 <tr><th>Số đơn tự xuất mỗi ngày</th><td><input type="number" name="tvn_issue_daily_limit" value="<?php echo (int) get_option('tvn_issue_daily_limit', 5); ?>" min="0"> <span class="description">Hôm nay đã tự xuất <?php echo $issued; ?>. 0 = không giới hạn.</span></td></tr>
                 <tr><th>Giá nhập tối đa một đơn tự xuất (đồng)</th><td><input type="number" name="tvn_issue_max_amount" value="<?php echo (int) get_option('tvn_issue_max_amount', 10000000); ?>" min="0" step="100000"> <span class="description">Vượt mức thì chờ nhân viên duyệt. 0 = không giới hạn.</span></td></tr>

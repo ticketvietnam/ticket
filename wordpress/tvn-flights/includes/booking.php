@@ -113,7 +113,8 @@ function tvn_validate_contact($raw) {
     if (!$ok && empty($err['contact-dt'])) $err['contact-dt'] = 'Nhập số điện thoại hợp lệ theo mã quốc gia đã chọn.';
     $c['phone'] = '+' . $code . $digits;
     if (!is_email($c['email'])) $err['contact-em'] = 'Nhập địa chỉ email hợp lệ.';
-    return [$c, $err];
+    [$c['invoice'], $ierr] = tvn_validate_invoice($raw);
+    return [$c, $err + $ierr];
 }
 
 /** Xử lý trước khi có output: tạo bản nháp, nhận form từng bước, chuyển hướng (PRG). */
@@ -187,6 +188,7 @@ add_action('template_redirect', function () {
             exit;
         }
         $order->update_meta_data('_tvn_terms_accepted', time());
+        if (!empty($d['contact']['invoice'])) $order->update_meta_data('_tvn_invoice', $d['contact']['invoice']);
         $order->save();
         WC()->mailer()->customer_invoice($order);
         $d['order'] = $order->get_id();
@@ -350,7 +352,8 @@ add_shortcode('tvn_book', function () {
             <?php elseif ($current === 2):
                 $c = $posted ?: ($d['contact'] ?: ['name' => '', 'country' => 'VN', 'phone_in' => '', 'email' => '']);
                 $p1 = $d['pax'][0]['name'] ?? '';
-                $labels = ['contact-ht' => 'Họ và tên', 'contact-qg' => 'Mã quốc gia', 'contact-dt' => 'Số điện thoại', 'contact-em' => 'Email']; ?>
+                $labels = ['contact-ht' => 'Họ và tên', 'contact-qg' => 'Mã quốc gia', 'contact-dt' => 'Số điện thoại', 'contact-em' => 'Email', 'contact-mst' => 'Mã số thuế', 'contact-cty' => 'Tên đơn vị', 'contact-dc' => 'Địa chỉ đơn vị', 'contact-hdem' => 'Email nhận hóa đơn'];
+                $inv = $c['invoice'] ?? null; ?>
                 <h2 class="tvn-step-title" tabindex="-1">Thông tin liên hệ</h2>
                 <p class="tvn-muted">Mã đặt chỗ, hạn thanh toán và vé điện tử sẽ gửi tới email này.</p>
                 <?php echo tvn_error_summary($errors, $labels); ?>
@@ -367,6 +370,14 @@ add_shortcode('tvn_book', function () {
                         </div>
                         <label for="contact-em">Email<input id="contact-em" type="email" inputmode="email" name="lh[em]" value="<?php echo esc_attr($c['email']); ?>" maxlength="254" autocomplete="email" required<?php echo tvn_inv($errors, 'contact-em'); ?>><?php echo tvn_field_err($errors, 'contact-em'); ?></label>
                     </div>
+                    <details class="tvn-card"<?php echo $inv || array_intersect_key($errors, array_flip(['contact-mst', 'contact-cty', 'contact-dc', 'contact-hdem'])) ? ' open' : ''; ?>>
+                        <summary>Xuất hóa đơn công ty (tùy chọn)</summary>
+                        <label class="tvn-check"><input type="checkbox" name="lh[hd]" value="1"<?php checked((bool) $inv); ?>> <span>Tôi cần hóa đơn điện tử cho đơn vị</span></label>
+                        <label for="contact-mst">Mã số thuế<input id="contact-mst" name="lh[mst]" value="<?php echo esc_attr($inv['mst'] ?? ''); ?>" maxlength="14" inputmode="numeric"<?php echo tvn_inv($errors, 'contact-mst'); ?>><?php echo tvn_field_err($errors, 'contact-mst'); ?></label>
+                        <label for="contact-cty">Tên đơn vị<input id="contact-cty" name="lh[cty]" value="<?php echo esc_attr($inv['ten'] ?? ''); ?>" maxlength="200"<?php echo tvn_inv($errors, 'contact-cty'); ?>><?php echo tvn_field_err($errors, 'contact-cty'); ?></label>
+                        <label for="contact-dc">Địa chỉ<input id="contact-dc" name="lh[dc]" value="<?php echo esc_attr($inv['dc'] ?? ''); ?>" maxlength="300"<?php echo tvn_inv($errors, 'contact-dc'); ?>><?php echo tvn_field_err($errors, 'contact-dc'); ?></label>
+                        <label for="contact-hdem">Email nhận hóa đơn (nếu khác)<input id="contact-hdem" type="email" name="lh[hdem]" value="<?php echo esc_attr($inv['em'] ?? ''); ?>" maxlength="254"<?php echo tvn_inv($errors, 'contact-hdem'); ?>><?php echo tvn_field_err($errors, 'contact-hdem'); ?></label>
+                    </details>
                     <div class="tvn-actions"><?php echo $back(1); ?><button type="submit">Tiếp tục</button></div>
                 </form>
             <?php elseif ($current === 3):
@@ -393,6 +404,7 @@ add_shortcode('tvn_book', function () {
                 <div class="tvn-card">
                     <div class="tvn-summary-head"><h3>Liên hệ</h3><a href="<?php echo esc_url(tvn_step_url($d, 'lien-he')); ?>">Sửa liên hệ</a></div>
                     <dl class="tvn-dl"><div><dt>Họ và tên</dt><dd><?php echo esc_html($d['contact']['name']); ?></dd></div><div><dt>Điện thoại</dt><dd><?php echo esc_html($d['contact']['phone'] . ' (' . $cn . ')'); ?></dd></div><div><dt>Email</dt><dd><?php echo esc_html($d['contact']['email']); ?></dd></div></dl>
+                    <?php if (!empty($d['contact']['invoice'])): $iv = $d['contact']['invoice']; ?><p class="tvn-muted">Hóa đơn công ty: <?php echo esc_html($iv['ten'] . ' · MST ' . $iv['mst'] . ' · ' . $iv['dc']); ?></p><?php endif; ?>
                 </div>
                 <?php echo tvn_error_summary($errors, ['tvn-ack' => 'Xác nhận']); ?>
                 <form method="post" class="tvn-form tvn-review-form">

@@ -154,6 +154,7 @@ function tvn_tp_public_message($e) {
  * Nhớ 5 phút cho cùng yêu cầu (tỉ lệ tra/đặt 500:1). Trả ['offers' => [...], 'errors' => [hệ => lỗi], 'mode' => ...].
  */
 function tvn_search_flights($q) {
+    do_action('tvn_after_search', $q);
     $mode = tvn_tp_mode();
     $systems = $mode === 'live' ? tvn_tp_systems() : ['MOCK'];
     $rules = tvn_fee_rules();

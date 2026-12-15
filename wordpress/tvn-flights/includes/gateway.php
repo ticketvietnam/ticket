@@ -29,6 +29,10 @@ class TVN_Test_Gateway extends WC_Payment_Gateway {
 
     public function process_payment($order_id) {
         $order = wc_get_order($order_id);
+        if ($order->get_meta('_tvn_mode') === 'live') { // không bao giờ "trả thử" cho đơn thật
+            wc_add_notice('Cổng thử không dùng cho đặt chỗ thật.', 'error');
+            return ['result' => 'failure'];
+        }
         if ($order->get_meta('_tvn_pnr') && tvn_hold_expired($order)) {
             wc_add_notice('Đã hết hạn giữ chỗ, vui lòng đặt lại.', 'error');
             return ['result' => 'failure'];

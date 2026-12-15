@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: TicketVietnam – Vé máy bay
- * Description: Bán vé máy bay trên WooCommerce qua Tripota Flight Hub: tìm chuyến, đặt vé 5 bước, kiểm giá, giữ chỗ, thanh toán, xuất vé có hạn mức, hủy giữ chỗ, đối soát, phí dịch vụ theo chính sách, tra cứu đặt chỗ, bản đồ chặng bay. Chưa cấu hình Tripota thì dùng dữ liệu mẫu.
- * Version: 0.3.0
+ * Description: Bán vé máy bay trên WooCommerce qua Tripota Flight Hub: tìm chuyến, đặt vé 5 bước, kiểm giá, giữ chỗ, thanh toán VNPay/payOS, xuất vé có hạn mức, mặt vé, email nhắc bay, yêu cầu đổi/hoàn, đối soát, số liệu, hóa đơn, vai trò Kế toán/CSKH, phí dịch vụ theo chính sách, bản đồ chặng bay. Chưa cấu hình Tripota thì dùng dữ liệu mẫu.
+ * Version: 0.4.0
  * Author: TicketVietnam
  * Requires at least: 6.5
  * Requires PHP: 8.1
@@ -16,6 +16,9 @@ define('TVN_FLIGHTS_FILE', __FILE__);
 
 require_once __DIR__ . '/includes/mock.php';
 require_once __DIR__ . '/includes/tripota.php';
+require_once __DIR__ . '/includes/payments.php';
+require_once __DIR__ . '/includes/notify.php';
+require_once __DIR__ . '/includes/ops.php';
 require_once __DIR__ . '/includes/orders.php';
 require_once __DIR__ . '/includes/shortcodes.php';
 require_once __DIR__ . '/includes/booking.php';
@@ -38,6 +41,7 @@ add_action('plugins_loaded', function () {
 
 register_activation_hook(__FILE__, 'tvn_activate');
 function tvn_activate() {
+    tvn_install_roles();
     // Sản phẩm ẩn làm "khung" cho dòng vé trong đơn WooCommerce.
     if (!get_option('tvn_ticket_product_id') && class_exists('WC_Product_Simple')) {
         $p = new WC_Product_Simple();
@@ -64,6 +68,7 @@ function tvn_activate() {
     add_option('tvn_issue_max_amount', 10000000);
     add_option('tvn_hold_active_limit', 2);
     add_option('tvn_hold_daily_limit', 6);
+    add_option('tvn_payment_live', 'no');   // cổng thanh toán thật cho khách
 }
 
 add_action('wp_enqueue_scripts', function () {

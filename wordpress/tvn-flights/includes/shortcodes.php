@@ -93,6 +93,7 @@ add_shortcode('tvn_lookup', function () {
         $found = wc_get_orders(['limit' => 1, 'meta_key' => '_tvn_pnr', 'meta_value' => $pnr, 'billing_email' => $email]);
         $order = $found[0] ?? null;
         if (!$order) $msg = 'Không tìm thấy đặt chỗ với mã và email này.';
+        if ($order && ($m = tvn_lookup_handle_request($order))) $msg = $m;
         if ($order && isset($_POST['cancel_hold']) && wp_verify_nonce($_POST['_wpnonce'] ?? '', 'tvn_cancel_' . $order->get_id()) && $order->has_status('pending')) {
             $msg = tvn_cancel_hold($order, 'Khách tự hủy giữ chỗ.') ? 'Đã hủy giữ chỗ.' : 'Chưa hủy được trên hãng, hệ thống sẽ thử lại. Đặt chỗ sẽ không bị thu tiền nếu bạn không thanh toán.';
         }
@@ -108,6 +109,8 @@ add_shortcode('tvn_lookup', function () {
     <?php if ($order): ?>
         <p>Trạng thái: <strong><?php echo esc_html($status[$order->get_status()] ?? $order->get_status()); ?></strong> · Tổng <?php echo esc_html(tvn_money($order->get_total())); ?></p>
         <?php echo tvn_booking_html($order); ?>
+        <?php if ($order->has_status('completed')): ?><p><a class="tvn-btn tvn-btn-secondary" href="<?php echo esc_url(tvn_eticket_url($order)); ?>" target="_blank">Xem và in mặt vé</a></p><?php endif; ?>
+        <?php echo tvn_lookup_requests_html($order, $pnr, $email); ?>
         <?php if ($order->has_status('pending') && !tvn_hold_expired($order)): ?>
             <p><a class="tvn-btn" href="<?php echo esc_url($order->get_checkout_payment_url()); ?>">Thanh toán</a></p>
             <form method="post">
