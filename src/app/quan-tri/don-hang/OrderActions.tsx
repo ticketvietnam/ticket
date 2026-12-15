@@ -10,7 +10,9 @@ type OrderLike = {
 };
 
 /** Nút thao tác trên một đơn: dùng chung cho danh sách và trang chi tiết. */
-export function OrderActions({ o, owner }: { o: OrderLike; owner: boolean }) {
+export function OrderActions({ o, owner, ops }: { o: OrderLike; owner: boolean; ops: boolean }) {
+  // Kế toán, CSKH chỉ xem (server action cũng chặn).
+  if (!ops) return null;
   return (
     <>
       {o.bookingCode && (

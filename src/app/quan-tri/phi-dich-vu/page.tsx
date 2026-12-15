@@ -83,7 +83,7 @@ function RuleFields({ r }: { r?: FeeRule }) {
 }
 
 async function Panel() {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ can: "finance" });
   const owner = admin.role === "owner";
   const now = new Date();
   const [rules, stats] = await Promise.all([

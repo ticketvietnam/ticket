@@ -2,11 +2,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { newSessionToken, sessionId } from "@/lib/password";
+import { can, toRole, type Capability, type Role } from "@/lib/admin/roles";
 
 export const SESSION_COOKIE = "tvn_admin";
 const SESSION_DAYS = 7;
 
-export type Admin = { id: string; email: string; role: "owner" | "admin"; mustChangePassword?: boolean };
+export type Admin = { id: string; email: string; role: Role; mustChangePassword?: boolean };
 
 /** Tạo phiên mới và đặt cookie. Chỉ gọi trong Server Action. */
 export async function startSession(userId: string): Promise<void> {
@@ -40,7 +41,7 @@ export async function currentAdmin(): Promise<Admin | null> {
     include: { user: { select: { id: true, email: true, role: true, disabledAt: true, mustChangePassword: true } } },
   });
   if (!session || session.expiresAt < new Date() || session.user.disabledAt) return null;
-  const role = session.user.role === "owner" ? "owner" : "admin";
+  const role = toRole(session.user.role);
   return { id: session.user.id, email: session.user.email, role, mustChangePassword: session.user.mustChangePassword };
 }
 
@@ -54,9 +55,11 @@ export async function currentSessionId(): Promise<string | null> {
  * Bắt buộc đăng nhập; chưa đăng nhập thì chuyển tới trang đăng nhập.
  * Tài khoản đang dùng mật khẩu tạm bị chuyển tới trang đổi mật khẩu (trừ chính trang đó).
  */
-export async function requireAdmin(opts: { allowPasswordChange?: boolean } = {}): Promise<Admin> {
+export async function requireAdmin(opts: { allowPasswordChange?: boolean; can?: Capability } = {}): Promise<Admin> {
   const admin = await currentAdmin();
   if (!admin) redirect("/quan-tri/dang-nhap");
   if (admin.mustChangePassword && !opts.allowPasswordChange) redirect("/quan-tri/doi-mat-khau");
+  // Thiếu quyền: về trang quản trị kèm thông báo (dùng được cả trong trang và server action).
+  if (opts.can && !can(admin, opts.can)) redirect("/quan-tri?quyen=0");
   return admin;
 }

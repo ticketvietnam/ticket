@@ -34,7 +34,7 @@ export default function SampleDataPage() {
 }
 
 async function SampleData() {
-  await requireAdmin();
+  await requireAdmin({ can: "system" });
   const mode = tripotaMode();
   const gateways = configuredProviders();
   const demo = await db().flightOrder.findMany({

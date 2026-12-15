@@ -9,9 +9,9 @@ const at = (v: Date | string | null) =>
   v == null ? "" : typeof v === "string" ? `${v.slice(11, 16)} ${v.slice(8, 10)}/${v.slice(5, 7)}` : time.format(v);
 
 /** Việc cần xử lý hôm nay: đầu trang quản trị. */
-export async function TodayPanel() {
+export async function TodayPanel({ finance }: { finance: boolean }) {
   const t = await loadToday();
-  const total = t.holdsExpiring.length + t.paidNotIssued.length + t.requests.length + t.anomalies.length;
+  const total = t.holdsExpiring.length + t.paidNotIssued.length + t.requests.length + (finance ? t.anomalies.length : 0);
   return (
     <section aria-labelledby="today" className="mt-6">
       <h2 id="today" className="font-semibold">
@@ -40,6 +40,7 @@ export async function TodayPanel() {
         <Card title="Chuyến bay trong 48 giờ tới" tone="info" count={t.departing.length}>
           <Orders rows={t.departing} note={(o) => `bay ${at(o.at)}`} />
         </Card>
+        {finance && (
         <Card title="Bất thường về tiền" tone={t.anomalies.length ? "bad" : "ok"} count={t.anomalies.length}
           more={{ href: "/quan-tri/doi-soat", label: "Mở đối soát" }}>
           <ul className="text-sm">
@@ -51,6 +52,7 @@ export async function TodayPanel() {
             ))}
           </ul>
         </Card>
+        )}
         <Card title="Hạn mức tự xuất vé hôm nay" tone={!t.issue.flagOn ? "warn" : t.issue.remaining ? "ok" : "warn"}
           count={t.issue.remaining} unit={`/ ${t.issue.dailyLimit} còn lại`}>
           <p className="text-sm text-muted">

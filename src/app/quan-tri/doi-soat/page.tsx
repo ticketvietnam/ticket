@@ -29,7 +29,7 @@ function label(provider: string): string {
 }
 
 async function Reconcile({ searchParams }: { searchParams: PageProps<"/quan-tri/doi-soat">["searchParams"] }) {
-  await requireAdmin();
+  await requireAdmin({ can: "finance" });
   const sp = await searchParams;
   let day = typeof sp.d === "string" ? sp.d : todayVN();
   try {

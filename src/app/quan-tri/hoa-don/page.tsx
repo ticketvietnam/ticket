@@ -35,7 +35,7 @@ export default function InvoicePage() {
 }
 
 async function Panel() {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ can: "finance" });
   const owner = admin.role === "owner";
   const [cfg, live, invoices] = await Promise.all([
     invoiceConfig(),

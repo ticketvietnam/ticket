@@ -33,7 +33,7 @@ function askHidden(question: string): Promise<string> {
 async function main() {
   const [emailArg, roleArg = "admin"] = process.argv.slice(2);
   const email = emailArg?.trim().toLowerCase();
-  if (!email || !/^[^@\s]+@[^@\s]+$/.test(email) || !["owner", "admin"].includes(roleArg)) {
+  if (!email || !/^[^@\s]+@[^@\s]+$/.test(email) || !["owner", "admin", "accountant", "support"].includes(roleArg)) {
     console.error("Cách dùng: create-admin <email> <owner|admin>");
     process.exit(1);
   }

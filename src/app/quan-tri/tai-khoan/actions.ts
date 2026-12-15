@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { AccountError, createAccount, resetPassword, setDisabled, setRole, type Role } from "@/lib/admin/accounts";
+import { toRole } from "@/lib/admin/roles";
 import { clientIp } from "@/lib/rate-limit";
 
 export type FormState = { error?: string; ok?: string };
@@ -20,7 +21,8 @@ async function run(fn: (ip: string) => Promise<string>): Promise<FormState> {
   }
 }
 
-const role = (form: FormData): Role => (form.get("role") === "owner" ? "owner" : "admin");
+// Giá trị lạ thành "support" (quyền thấp nhất); setRole/createAccount kiểm tra lại.
+const role = (form: FormData): Role => toRole(form.get("role"));
 
 export async function createAccountAction(_: FormState, form: FormData): Promise<FormState> {
   return run(async (ip) => {

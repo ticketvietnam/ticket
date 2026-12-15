@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { vnd } from "@/components/flights/format";
+import { can } from "@/lib/admin/roles";
 import { requireAdmin } from "@/lib/auth";
 import { KIND_LABEL, REFUND_METHOD_LABEL, REQUEST_STATUS_LABEL } from "@/lib/booking/aftersales";
 import { STATUS_LABEL } from "@/lib/booking/orders";
@@ -77,6 +78,7 @@ function RefundForm({ orderId, requestId, amount, owner }: { orderId: string; re
 async function Panel() {
   const admin = await requireAdmin();
   const owner = admin.role === "owner";
+  const handle = can(admin, "requests");
   const [requests, moneyOrders] = await Promise.all([
     db().serviceRequest.findMany({
       orderBy: { createdAt: "desc" },
@@ -162,7 +164,7 @@ async function Panel() {
                 </p>
               )}
 
-              {(r.status === "OPEN" || r.status === "QUOTED") && r.kind !== "OTHER" && (
+              {handle && (r.status === "OPEN" || r.status === "QUOTED") && r.kind !== "OTHER" && (
                 <ActionForm action={adminQuote} className="mt-2 flex flex-wrap items-end gap-2 text-xs">
                   <input type="hidden" name="id" value={r.id} />
                   <label>
@@ -189,7 +191,7 @@ async function Panel() {
                 <RefundForm orderId={r.orderId} requestId={r.id} amount={r.quoteAmount ?? 0} owner={owner} />
               )}
 
-              {((r.status === "ACCEPTED" && !refund) || r.kind === "OTHER") && (
+              {handle && ((r.status === "ACCEPTED" && !refund) || r.kind === "OTHER") && (
                 <ActionForm action={adminComplete} className="mt-2 flex items-end gap-2 text-xs">
                   <input type="hidden" name="id" value={r.id} />
                   <label>
@@ -200,6 +202,7 @@ async function Panel() {
                 </ActionForm>
               )}
 
+              {handle && (
               <ActionForm action={adminReject} className="mt-2 flex items-end gap-2 text-xs">
                 <input type="hidden" name="id" value={r.id} />
                 <label>
@@ -208,6 +211,7 @@ async function Panel() {
                 </label>
                 <button className="text-red-700 underline">Từ chối</button>
               </ActionForm>
+              )}
             </li>
           );
         })}

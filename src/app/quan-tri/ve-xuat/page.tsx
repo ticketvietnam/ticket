@@ -30,7 +30,7 @@ export default function TicketsPage(props: PageProps<"/quan-tri/ve-xuat">) {
 }
 
 async function Tickets({ searchParams }: { searchParams: PageProps<"/quan-tri/ve-xuat">["searchParams"] }) {
-  await requireAdmin();
+  await requireAdmin({ can: "finance" });
   const { filter: f, rows, truncated } = await loadTickets(await searchParams);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const page = Math.min(f.page, pages);

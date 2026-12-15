@@ -40,7 +40,7 @@ export default function EmailLayoutPage() {
 }
 
 async function Editor() {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ can: "system" });
   const layout = await getEmailLayout();
   const owner = admin.role === "owner";
   const preview = renderOrderEmail("issued", SAMPLE, "https://vi-du/don", { layout, eticketLink: "https://vi-du/mat-ve" });
