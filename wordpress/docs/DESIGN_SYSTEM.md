@@ -1,27 +1,31 @@
-# TicketVietnam – Hệ thống thiết kế (TVN-WP-UI 2.0, plugin 0.6.0)
+# TicketVietnam – Hệ thống thiết kế (TVN-WP-UI 2.0, plugin 0.6.1)
 
 Toàn bộ giao diện khách nằm trong plugin `tvn-flights` (`assets/tvn.css`). Không sửa lõi WordPress, Kadence hoặc WooCommerce, không dùng `zoom` hay `scale` để thu nhỏ. Lớp "UI 2.0" nằm ở cuối `tvn.css` và ghi đè lớp cũ bằng token.
 
-## 1. Màu (đã chốt 15/12/2026)
+## 1. Màu (chốt 15/12/2026 22:32, bảng sáng 0.6.1)
 
 | Token | Giá trị | Dùng cho |
 |---|---|---|
-| `--tvn-primary` | `#163A6B` | Thương hiệu, nền hero, chữ liên kết, viền focus |
-| `--tvn-primary-hover` | `#0F2A4F` | Di chuột trên phần tử navy |
-| `--tvn-cta` | `#C2410C` | Nút hành động chính (Tìm chuyến bay, Chọn, Giữ chỗ, Thanh toán). Chữ trắng đạt 5,18:1 |
-| `--tvn-cta-hover` | `#9A3412` | Di chuột trên nút chính (7,31:1) |
-| `--tvn-price` | `#C2410C` | Chữ giá |
-| `--tvn-accent` / `--tvn-success` | `#0F766E` | Chữ "vietnam" trong logo, trạng thái tốt (5,47:1 trên nền trắng) |
+| `--tvn-primary` | `#234B7D` | Thương hiệu, menu đang chọn, ngày đang chọn, viền nút phụ, viền focus (8,85:1 trên trắng) |
+| `--tvn-primary-hover` | `#1B3C66` | Di chuột trên phần tử navy |
+| `--tvn-cta` | `#D6561F` | Nút hành động chính. Chữ trắng 4,03:1, chữ nút đậm 19px |
+| `--tvn-cta-hover` | `#B5410F` | Di chuột trên nút chính (5,63:1) |
+| `--tvn-price` | `#D6561F` | Chữ giá (đậm, cỡ lớn) |
+| `--tvn-accent` | `#4BA596` | Chữ "vietnam" trong logo, biểu tượng (không dùng cho chữ thường) |
+| `--tvn-accent-text` | `#34786D` | Chữ màu xanh ngọc (5,18:1) |
+| `--tvn-success` | `#2A7858` | Trạng thái tốt |
 | `--tvn-warn` | `#B45309` | Trạng thái chờ, cảnh báo |
 | `--tvn-error` | `#D93025` | Lỗi nhập |
-| `--tvn-ink` | `#0F172A` | Chữ chính |
-| `--tvn-muted` | `#64748B` | Chữ phụ (4,55:1 trên `#F8FAFC`, 4,76:1 trên trắng) |
+| `--tvn-ink` | `#111729` | Chữ chính |
+| `--tvn-label` | `#48556A` | Nhãn ô nhập, nhãn bộ lọc |
+| `--tvn-muted` | `#65738C` | Chữ phụ (4,58:1 trên `#F8FAFC`) |
 | `--tvn-subtle` | `#F8FAFC` | Nền trang, nền cột giá |
-| `--tvn-tint` | `#EAF0F8` | Nền chọn, nền nhãn thông tin |
-| `--tvn-line` | `#E2E8F0` | Viền thẻ, đường kẻ |
-| `--tvn-border` | `#7C8BA1` | Viền ô nhập |
+| `--tvn-tint` | `#EAF0F7` | Nền chọn, nhãn thông tin |
+| `--tvn-chip` | `#E9EDF2` | Nền nhãn nhỏ |
+| `--tvn-line` | `#E3E8EF` | Viền thẻ, đường kẻ |
 
-Màu cam chỉ dành cho nút chính và giá, không dùng làm nền khối lớn.
+Dải đầu trang chủ dùng nền sáng (`#E8EFF8` → `#F8FAFC`), chữ tiêu đề `#111729`; không còn nền navy đậm. Màu cam chỉ cho nút chính và giá.
+Lịch sử: 0.6.0 dùng navy `#163A6B`, cam `#C2410C`, xanh ngọc `#0F766E` (bị đánh giá tối). Cam `#ED7445` trong ảnh mẫu không dùng vì chữ trắng chỉ đạt 2,92:1.
 
 ## 2. Chữ
 

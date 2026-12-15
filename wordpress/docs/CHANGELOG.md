@@ -1,5 +1,10 @@
 # Nhật ký thay đổi plugin tvn-flights (TicketVietnam – Vé máy bay)
 
+## 0.6.1 – 15/12/2026
+- Bảng màu sáng theo ảnh mẫu do chủ dự án gửi: navy #234B7D, cam #D6561F (hover #B5410F), xanh ngọc #4BA596 cho logo/biểu tượng, chữ #111729/#48556A/#65738C, viền #E3E8EF.
+- Trang chủ: dải đầu nền sáng thay nền navy đậm.
+- Chữ nút chính 19px đậm. Email và theme-color dùng navy mới.
+
 ## 0.6.0 – 15/12/2026 (TVN-WP-UI 2.0)
 
 Chặng A – Nền thiết kế
