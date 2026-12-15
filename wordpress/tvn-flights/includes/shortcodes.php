@@ -50,6 +50,7 @@ add_shortcode('tvn_search', function () {
 function tvn_render_results($offers) {
     $al = tvn_airlines();
     ob_start(); ?>
+    <?php echo tvn_steps_nav(0, 0, null); ?>
     <p class="tvn-count"><?php echo count($offers); ?> lựa chọn, giá thấp nhất trước. Giá đã gồm phí dịch vụ.</p>
     <div class="tvn-results">
     <?php foreach ($offers as $o): ?>
@@ -73,93 +74,7 @@ function tvn_render_results($offers) {
     <?php return ob_get_clean();
 }
 
-/**
- * Xử lý form đặt vé ở template_redirect (trước khi có output, để chuyển hướng được).
- * Lưu ý: không đặt tên trường là "name" — WordPress coi đó là biến truy vấn và trả 404.
- */
-$GLOBALS['tvn_book_errors'] = [];
-add_action('template_redirect', function () {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['tvn_book_nonce'])) return;
-    $offer = tvn_get_offer($_POST['offer'] ?? '');
-    if (!$offer) return;
-    $errors = [];
-    if (!wp_verify_nonce($_POST['tvn_book_nonce'], 'tvn_book')) $errors[] = 'Phiên làm việc hết hạn, tải lại trang.';
-    $v = tvn_book_values();
-    if (!$v['name']) $errors[] = 'Nhập họ tên người liên hệ.';
-    if (!is_email($v['email'])) $errors[] = 'Email không hợp lệ.';
-    if (!preg_match('/^(\+84|0)\d{9,10}$/', $v['phone'])) $errors[] = 'Số điện thoại không hợp lệ.';
-    if (empty($_POST['tvn_terms'])) $errors[] = 'Cần đồng ý điều kiện vé.';
-    $passengers = [];
-    $i = 0;
-    foreach (['adt', 'chd', 'inf'] as $type) {
-        for ($n = 0; $n < $offer['pax'][$type]; $n++, $i++) {
-            $pname = trim($v['pax'][$i] ?? '');
-            if (!preg_match('/^[A-Z]+( [A-Z]+)+$/', $pname)) $errors[] = sprintf('Hành khách %d: nhập họ và tên không dấu, cách nhau bằng dấu cách.', $i + 1);
-            $passengers[] = ['type' => $type, 'name' => $pname];
-        }
-    }
-    if (!$errors) {
-        $order = tvn_create_hold_order($offer, ['name' => $v['name'], 'email' => $v['email'], 'phone' => $v['phone']], $passengers);
-        if (is_wp_error($order)) {
-            $errors[] = $order->get_error_message();
-        } else {
-            // Email "đang giữ chỗ": dùng mẫu hóa đơn của WooCommerce (kèm link thanh toán).
-            WC()->mailer()->customer_invoice($order);
-            wp_safe_redirect($order->get_checkout_payment_url());
-            exit;
-        }
-    }
-    $GLOBALS['tvn_book_errors'] = $errors;
-});
-
-function tvn_book_values() {
-    if (empty($_POST['tvn_book_nonce'])) return ['name' => '', 'email' => '', 'phone' => '', 'pax' => []];
-    return [
-        'name' => sanitize_text_field(wp_unslash($_POST['tvn_name'] ?? '')),
-        'email' => sanitize_email(wp_unslash($_POST['tvn_email'] ?? '')),
-        'phone' => preg_replace('/[^0-9+]/', '', (string) ($_POST['tvn_phone'] ?? '')),
-        'pax' => array_map(fn($x) => strtoupper(remove_accents(sanitize_text_field(wp_unslash($x)))), (array) ($_POST['tvn_pax'] ?? [])),
-    ];
-}
-
-/** [tvn_book]: nhập hành khách → giữ chỗ → chuyển sang trang thanh toán WooCommerce. */
-add_shortcode('tvn_book', function () {
-    $offer = tvn_get_offer($_REQUEST['offer'] ?? '');
-    if (!$offer) {
-        return '<p class="tvn-error">Lựa chọn đã hết hạn (quá 30 phút). <a href="' . esc_url(tvn_page_url('tvn_page_search')) . '">Tìm lại</a>.</p>';
-    }
-    $errors = $GLOBALS['tvn_book_errors'];
-    $values = tvn_book_values();
-    $labels = ['adt' => 'Người lớn', 'chd' => 'Trẻ em', 'inf' => 'Em bé'];
-    ob_start(); ?>
-    <div class="tvn-book">
-        <h3>Chuyến đã chọn</h3>
-        <?php foreach ($offer['legs'] as $leg): ?><p><?php echo esc_html(tvn_leg_label($leg)); ?></p><?php endforeach; ?>
-        <table class="tvn-price">
-            <?php foreach (['adt', 'chd', 'inf'] as $t): if (!$offer['pax'][$t]) continue; ?>
-                <tr><td><?php echo esc_html($labels[$t]); ?> × <?php echo (int) $offer['pax'][$t]; ?></td><td><?php echo esc_html(tvn_money($offer['price_' . $t] * $offer['pax'][$t])); ?></td></tr>
-            <?php endforeach; ?>
-            <?php if ($offer['service_fee']): ?><tr><td>Phí dịch vụ</td><td><?php echo esc_html(tvn_money($offer['service_fee'])); ?></td></tr><?php endif; ?>
-            <tr><th>Tổng</th><th><?php echo esc_html(tvn_money($offer['total'])); ?></th></tr>
-        </table>
-        <?php foreach ($errors as $e): ?><p class="tvn-error"><?php echo esc_html($e); ?></p><?php endforeach; ?>
-        <form method="post">
-            <?php wp_nonce_field('tvn_book', 'tvn_book_nonce'); ?>
-            <input type="hidden" name="offer" value="<?php echo esc_attr($offer['id']); ?>">
-            <h3>Người liên hệ</h3>
-            <label>Họ tên<input name="tvn_name" value="<?php echo esc_attr($values['name']); ?>" required></label>
-            <label>Email<input type="email" name="tvn_email" value="<?php echo esc_attr($values['email']); ?>" required></label>
-            <label>Điện thoại<input name="tvn_phone" value="<?php echo esc_attr($values['phone']); ?>" required></label>
-            <h3>Hành khách (họ tên không dấu như trên giấy tờ)</h3>
-            <?php $i = 0; foreach (['adt', 'chd', 'inf'] as $t): for ($n = 0; $n < $offer['pax'][$t]; $n++, $i++): ?>
-                <label><?php echo esc_html($labels[$t] . ' ' . ($n + 1)); ?><input name="tvn_pax[<?php echo $i; ?>]" value="<?php echo esc_attr($values['pax'][$i] ?? ''); ?>" placeholder="NGUYEN VAN AN" required></label>
-            <?php endfor; endforeach; ?>
-            <label class="tvn-check"><input type="checkbox" name="tvn_terms" value="1" required> Tôi đã đọc điều kiện vé và chính sách đổi/hoàn.</label>
-            <button type="submit">Giữ chỗ và thanh toán</button>
-        </form>
-    </div>
-    <?php return ob_get_clean();
-});
+// Luồng đặt vé 5 bước: includes/booking.php
 
 /** [tvn_lookup]: tra cứu theo mã đặt chỗ + email; hủy giữ chỗ chưa thanh toán. */
 add_shortcode('tvn_lookup', function () {

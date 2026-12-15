@@ -14,6 +14,7 @@ define('TVN_FLIGHTS_FILE', __FILE__);
 require_once __DIR__ . '/includes/mock.php';
 require_once __DIR__ . '/includes/orders.php';
 require_once __DIR__ . '/includes/shortcodes.php';
+require_once __DIR__ . '/includes/booking.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/map.php';
 
