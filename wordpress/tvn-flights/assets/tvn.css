@@ -692,11 +692,11 @@ body.tvn-chrome .tvn-hero2 :is(h1,p) a:focus-visible{outline-color:#fff!importan
 /* =====================================================================
    0.6.1 – Bảng màu sáng (theo ảnh mẫu 15/12/2026, 22:20)
    Navy sáng hơn, nền trang chủ sáng, cam tươi hơn nhưng vẫn đọc được
-   (chữ trắng trên cam #E0602A đạt 3,57:1, dùng cho chữ đậm ≥19px).
+   (15/12 22:29 chỉnh cam #D6561F theo yêu cầu: dịu hơn #E0602A, sáng hơn #C2410C cũ; chữ trắng ~4:1, chữ nút đậm 19px).
    ===================================================================== */
 :root{
  --tvn-primary:#234b7d;--tvn-primary-hover:#1b3c66;
- --tvn-cta:#e0602a;--tvn-cta-hover:#c94c1c;--tvn-price:#e0602a;
+ --tvn-cta:#d6561f;--tvn-cta-hover:#b5410f;--tvn-price:#d6561f;
  --tvn-accent:#4ba596;--tvn-success:#2a7858;--tvn-accent-text:#34786d;
  --tvn-ink:#111729;--tvn-label:#48556a;--tvn-muted:#65738c;
  --tvn-line:#e3e8ef;--tvn-subtle:#f8fafc;--tvn-tint:#eaf0f7;--tvn-chip:#e9edf2;
