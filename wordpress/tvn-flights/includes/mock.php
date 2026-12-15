@@ -63,7 +63,7 @@ function tvn_build_leg($from, $to, $date, $carrier, $fare, $dep_min) {
         'from' => $from, 'to' => $to, 'start' => $start, 'end' => $end, 'duration' => $dur,
         'carrier' => $carrier, 'flight' => $carrier . (100 + mt_rand(0, 1299)), 'class' => $fare[0],
         'hand' => tvn_fares()[$carrier]['hand'], 'checked' => $fare[1], 'no_refund' => $fare[2],
-        'seats' => mt_rand(1, 9),
+        'seats' => mt_rand(1, 9), 'stops' => 0,
     ];
 }
 
@@ -76,7 +76,6 @@ function tvn_mock_search($from, $to, $depart, $return, $adt, $chd, $inf) {
     $trunk = in_array($from, ['HAN', 'SGN', 'DAD'], true) && in_array($to, ['HAN', 'SGN', 'DAD', 'PQC', 'CXR'], true);
     $count = $domestic ? ($trunk ? 12 : 6) : 4;
     $carriers = $domestic ? ['VJ', 'VN', 'QH', 'VU'] : ['VJ', 'VN'];
-    $fee = (int) get_option('tvn_service_fee', 0);
     $legs_n = $return ? 2 : 1;
     $out = [];
     for ($i = 0; $i < $count; $i++) {
@@ -93,13 +92,12 @@ function tvn_mock_search($from, $to, $depart, $return, $adt, $chd, $inf) {
         $chd_net = (int) round($adt_net * 0.9 / 1000) * 1000;
         $inf_net = $domestic ? 160000 * $legs_n : (int) round($adt_net * 0.15 / 1000) * 1000;
         $net = $adt_net * $adt + $chd_net * $chd + $inf_net * $inf;
-        $service = $fee * ($adt + $chd) * $legs_n; // phí dịch vụ không tính em bé
         $out[] = [
             'id' => substr(md5("$from|$to|$depart|$return|$adt|$chd|$inf|$i"), 0, 12),
             'carrier' => $c, 'legs' => $legs,
             'price_adt' => $adt_net, 'price_chd' => $chd_net, 'price_inf' => $inf_net,
             'pax' => ['adt' => $adt, 'chd' => $chd, 'inf' => $inf],
-            'net' => $net, 'service_fee' => $service, 'total' => $net + $service,
+            'net' => $net, 'service_fee' => 0, 'total' => $net, // phí dịch vụ cộng ở tvn_apply_fee()
         ];
     }
     mt_srand(); // trả lại seed ngẫu nhiên cho phần còn lại của WordPress

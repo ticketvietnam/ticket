@@ -54,6 +54,7 @@ function tvn_validate_pax($raw, $offer) {
     $dep = substr($offer['legs'][0]['start'], 0, 10);
     $last = substr(end($offer['legs'])['start'], 0, 10);
     $out = []; $err = [];
+    $intl = !tvn_offer_domestic($offer);
     foreach (tvn_pax_slots($offer) as $i => $slot) {
         $r = $raw[$i] ?? [];
         $ho = trim(preg_replace('/\s+/', ' ', strtoupper(remove_accents(sanitize_text_field(wp_unslash($r['ho'] ?? ''))))));
@@ -71,7 +72,20 @@ function tvn_validate_pax($raw, $offer) {
             if ($slot['type'] === 'inf' && tvn_age_on($ns, $last) >= 2) $err["pax-$i-ns"] = 'Em bé phải dưới 2 tuổi trong suốt hành trình.';
             if ($slot['type'] === 'inf' && (new DateTime($ns))->modify('+14 days')->format('Y-m-d') > $dep) $err["pax-$i-ns"] = 'Em bé phải đủ 14 ngày tuổi vào ngày bay.';
         }
-        $out[] = ['type' => $slot['type'], 'ho' => $ho, 'ten' => $ten, 'ns' => $ns, 'name' => trim("$ho $ten")];
+        $gt = in_array($r['gt'] ?? '', ['M', 'F'], true) ? $r['gt'] : '';
+        if (!$gt) $err["pax-$i-gt"] = 'Chọn giới tính.';
+        $row = ['type' => $slot['type'], 'ho' => $ho, 'ten' => $ten, 'ns' => $ns, 'gt' => $gt, 'name' => trim("$ho $ten")];
+        if ($intl) { // chuyến quốc tế: hộ chiếu bắt buộc, còn hạn quá ngày bay cuối
+            $hc = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($r['hc'] ?? '')));
+            $qt = strtoupper(preg_replace('/[^A-Za-z]/', '', (string) ($r['qt'] ?? 'VNM')));
+            $hhc = sanitize_text_field($r['hhc'] ?? '');
+            if (!preg_match('/^[A-Z0-9]{6,12}$/', $hc)) $err["pax-$i-hc"] = 'Nhập số hộ chiếu (6–12 chữ và số).';
+            if (!preg_match('/^[A-Z]{3}$/', $qt)) $err["pax-$i-qt"] = 'Nhập mã quốc tịch 3 chữ, ví dụ VNM.';
+            $hd = DateTime::createFromFormat('!Y-m-d', $hhc);
+            if (!$hd || $hd->format('Y-m-d') !== $hhc || $hhc <= $last) $err["pax-$i-hhc"] = 'Hộ chiếu phải còn hạn sau ngày bay cuối.';
+            $row += ['hc' => $hc, 'qt' => $qt, 'hhc' => $hhc];
+        }
+        $out[] = $row;
     }
     return [$out, $err];
 }
@@ -113,7 +127,7 @@ add_action('template_redirect', function () {
     if (!$d) {
         $offer = tvn_get_offer($_GET['offer'] ?? '');
         if (!$offer) return; // shortcode hiện thông báo hết hạn
-        $d = ['id' => bin2hex(random_bytes(8)), 'offer' => $offer, 'unlocked' => 1, 'pax' => null, 'contact' => null, 'order' => 0, 'flash' => ''];
+        $d = ['id' => bin2hex(random_bytes(8)), 'offer' => tvn_offer_public($offer), 'unlocked' => 1, 'pax' => null, 'contact' => null, 'order' => 0, 'flash' => ''];
         tvn_draft_save($d);
         wp_safe_redirect(tvn_step_url($d, 'hanh-khach'));
         exit;
@@ -138,13 +152,34 @@ add_action('template_redirect', function () {
     } else {
         if (empty($_POST['tvn_ack'])) { $GLOBALS['tvn_flow'] = ['errors' => ['tvn-ack' => 'Đánh dấu xác nhận đã kiểm tra thông tin.'], 'posted' => null]; return; }
         // Lựa chọn còn hiệu lực? (như mã 409 "giá thay đổi" ở demo)
-        if (!tvn_get_offer($d['offer']['id'])) {
+        $full = tvn_get_offer($d['offer']['id']);
+        if (!$full) {
             $d['flash'] = 'stale';
             tvn_draft_save($d);
             wp_safe_redirect(tvn_step_url($d, 'kiem-tra'));
             exit;
         }
-        $order = tvn_create_hold_order($d['offer'], ['name' => $d['contact']['name'], 'email' => $d['contact']['email'], 'phone' => $d['contact']['phone']], $d['pax']);
+        // Kiểm giá lại với hãng (select). Giá đổi thì báo khách, bắt xác nhận lại với giá mới.
+        try {
+            $chk = tvn_tp_check($full);
+        } catch (TVN_Tripota_Error $e) {
+            $d['flash'] = tvn_tp_public_message($e);
+            tvn_draft_save($d);
+            wp_safe_redirect(tvn_step_url($d, 'kiem-tra'));
+            exit;
+        }
+        if ($chk['net'] !== (int) $full['net']) {
+            $old_total = $full['total'];
+            $full['net'] = $chk['net'];
+            $full = tvn_apply_fee($full, tvn_fee_rules());
+            set_transient('tvn_offer_' . $full['id'], $full, 30 * MINUTE_IN_SECONDS);
+            $d['offer'] = tvn_offer_public($full);
+            $d['flash'] = 'price:' . $old_total;
+            tvn_draft_save($d);
+            wp_safe_redirect(tvn_step_url($d, 'kiem-tra'));
+            exit;
+        }
+        $order = tvn_create_hold_order($full, ['name' => $d['contact']['name'], 'email' => $d['contact']['email'], 'phone' => $d['contact']['phone']], $d['pax']);
         if (is_wp_error($order)) {
             $d['flash'] = $order->get_error_message();
             tvn_draft_save($d);
@@ -224,7 +259,7 @@ function tvn_summary($d, $current) {
                 <div class="tvn-summary-leg">
                     <span class="tvn-muted"><?php echo count($o['legs']) > 1 ? ($k ? 'Chiều về' : 'Chiều đi') . ' · ' : ''; ?><?php echo esc_html(tvn_vi_date(strtotime($leg['start']))); ?></span>
                     <strong><?php echo esc_html(substr($leg['start'], 11, 5) . ' ' . $leg['from'] . ' → ' . substr($leg['end'], 11, 5) . ' ' . $leg['to']); ?></strong>
-                    <span><?php echo esc_html(($al[$leg['carrier']] ?? $leg['carrier']) . ' · ' . $leg['flight'] . ' · ' . tvn_hm($leg['duration']) . ' · bay thẳng'); ?></span>
+                    <span><?php echo esc_html(($al[$leg['carrier']] ?? $leg['carrier']) . ' · ' . $leg['flight'] . ' · ' . tvn_hm($leg['duration']) . ' · ' . (empty($leg['stops']) ? 'bay thẳng' : (int) $leg['stops'] . ' điểm dừng')); ?></span>
                     <span class="tvn-muted">Hạng <?php echo esc_html($leg['class']); ?> · xách tay <?php echo esc_html($leg['hand']); ?> · <?php echo $leg['checked'] ? 'ký gửi ' . esc_html($leg['checked']) : 'không ký gửi'; ?> · <?php echo $leg['no_refund'] ? 'không hoàn' : 'hoàn có phí'; ?></span>
                 </div>
             <?php endforeach; ?>
@@ -247,7 +282,7 @@ function tvn_summary($d, $current) {
             <?php endforeach; ?>
             <?php if ($o['service_fee']): ?><div class="tvn-line"><span>Phí dịch vụ</span><span><?php echo esc_html(tvn_money($o['service_fee'])); ?></span></div><?php endif; ?>
             <div class="tvn-total"><span>Tổng cộng</span><strong><?php echo esc_html(tvn_money($o['total'])); ?></strong></div>
-            <p class="tvn-muted tvn-small"><?php echo $d['order'] ? 'Giá đã chốt theo đơn giữ chỗ.' : 'Giá có thể thay đổi cho đến khi giữ chỗ thành công.'; ?> Dữ liệu mẫu.</p>
+            <p class="tvn-muted tvn-small"><?php echo $d['order'] ? 'Giá đã chốt theo đơn giữ chỗ.' : 'Giá có thể thay đổi cho đến khi giữ chỗ thành công.'; ?><?php echo ($o['mode'] ?? 'mock') === 'mock' ? ' Dữ liệu mẫu.' : ''; ?></p>
         </section>
     </aside>
     <?php return ob_get_clean();
@@ -287,7 +322,8 @@ add_shortcode('tvn_book', function () {
             <?php if ($current === 1):
                 $values = $posted ?: ($d['pax'] ?: []);
                 $labels = [];
-                foreach (tvn_pax_slots($o) as $i => $s) { $labels["pax-$i-ho"] = $s['label'] . ' · Họ'; $labels["pax-$i-ten"] = $s['label'] . ' · Tên đệm và tên'; $labels["pax-$i-ns"] = $s['label'] . ' · Ngày sinh'; } ?>
+                $intl = !tvn_offer_domestic($o);
+                foreach (tvn_pax_slots($o) as $i => $s) { $labels["pax-$i-ho"] = $s['label'] . ' · Họ'; $labels["pax-$i-ten"] = $s['label'] . ' · Tên đệm và tên'; $labels["pax-$i-ns"] = $s['label'] . ' · Ngày sinh'; $labels["pax-$i-gt"] = $s['label'] . ' · Giới tính'; $labels["pax-$i-hc"] = $s['label'] . ' · Số hộ chiếu'; $labels["pax-$i-qt"] = $s['label'] . ' · Quốc tịch'; $labels["pax-$i-hhc"] = $s['label'] . ' · Hạn hộ chiếu'; } ?>
                 <h2 class="tvn-step-title" tabindex="-1">Thông tin hành khách</h2>
                 <p class="tvn-muted">Nhập họ tên không dấu, đúng như trên CCCD hoặc hộ chiếu. Tên sai có thể không được lên máy bay.</p>
                 <?php echo tvn_error_summary($errors, $labels); ?>
@@ -300,6 +336,12 @@ add_shortcode('tvn_book', function () {
                                 <label for="pax-<?php echo $i; ?>-ho">Họ<input id="pax-<?php echo $i; ?>-ho" name="pax[<?php echo $i; ?>][ho]" value="<?php echo esc_attr($v['ho'] ?? ''); ?>" maxlength="30" autocomplete="off" placeholder="NGUYEN" required<?php echo tvn_inv($errors, "pax-$i-ho"); ?>><?php echo tvn_field_err($errors, "pax-$i-ho"); ?></label>
                                 <label for="pax-<?php echo $i; ?>-ten">Tên đệm và tên<input id="pax-<?php echo $i; ?>-ten" name="pax[<?php echo $i; ?>][ten]" value="<?php echo esc_attr($v['ten'] ?? ''); ?>" maxlength="40" autocomplete="off" placeholder="VAN AN" required<?php echo tvn_inv($errors, "pax-$i-ten"); ?>><?php echo tvn_field_err($errors, "pax-$i-ten"); ?></label>
                                 <label for="pax-<?php echo $i; ?>-ns">Ngày sinh<input id="pax-<?php echo $i; ?>-ns" type="date" name="pax[<?php echo $i; ?>][ns]" value="<?php echo esc_attr($v['ns'] ?? ''); ?>" min="1900-01-01" max="<?php echo esc_attr(substr($first['start'], 0, 10)); ?>" required<?php echo tvn_inv($errors, "pax-$i-ns"); ?>><?php echo tvn_field_err($errors, "pax-$i-ns"); ?></label>
+                                <label for="pax-<?php echo $i; ?>-gt">Giới tính<select id="pax-<?php echo $i; ?>-gt" name="pax[<?php echo $i; ?>][gt]" required<?php echo tvn_inv($errors, "pax-$i-gt"); ?>><option value="">Chọn</option><option value="M"<?php selected($v['gt'] ?? '', 'M'); ?>>Nam</option><option value="F"<?php selected($v['gt'] ?? '', 'F'); ?>>Nữ</option></select><?php echo tvn_field_err($errors, "pax-$i-gt"); ?></label>
+                                <?php if ($intl): ?>
+                                <label for="pax-<?php echo $i; ?>-hc">Số hộ chiếu<input id="pax-<?php echo $i; ?>-hc" name="pax[<?php echo $i; ?>][hc]" value="<?php echo esc_attr($v['hc'] ?? ''); ?>" maxlength="12" autocomplete="off" required<?php echo tvn_inv($errors, "pax-$i-hc"); ?>><?php echo tvn_field_err($errors, "pax-$i-hc"); ?></label>
+                                <label for="pax-<?php echo $i; ?>-qt">Quốc tịch<input id="pax-<?php echo $i; ?>-qt" name="pax[<?php echo $i; ?>][qt]" value="<?php echo esc_attr($v['qt'] ?? 'VNM'); ?>" maxlength="3" autocomplete="off" required<?php echo tvn_inv($errors, "pax-$i-qt"); ?>><?php echo tvn_field_err($errors, "pax-$i-qt"); ?></label>
+                                <label for="pax-<?php echo $i; ?>-hhc">Hạn hộ chiếu<input id="pax-<?php echo $i; ?>-hhc" type="date" name="pax[<?php echo $i; ?>][hhc]" value="<?php echo esc_attr($v['hhc'] ?? ''); ?>" required<?php echo tvn_inv($errors, "pax-$i-hhc"); ?>><?php echo tvn_field_err($errors, "pax-$i-hhc"); ?></label>
+                                <?php endif; ?>
                             </div>
                         </fieldset>
                     <?php endforeach; ?>
@@ -333,6 +375,8 @@ add_shortcode('tvn_book', function () {
                 <p class="tvn-muted">Kiểm tra kỹ trước khi giữ chỗ. Sau khi giữ chỗ, tên hành khách không sửa được.</p>
                 <?php if ($flash === 'stale'): ?>
                     <div class="tvn-alert" role="alert"><p>Giá vé đã thay đổi hoặc lựa chọn không còn. Vui lòng tìm lại chuyến bay.</p><a class="tvn-btn tvn-btn-secondary" href="<?php echo esc_url(tvn_offer_search_url($o)); ?>">Tìm lại chuyến bay</a></div>
+                <?php elseif (str_starts_with((string) $flash, 'price:')): ?>
+                    <div class="tvn-alert" role="alert"><p>Hãng vừa cập nhật giá: từ <?php echo esc_html(tvn_money((int) substr($flash, 6))); ?> thành <strong><?php echo esc_html(tvn_money($o['total'])); ?></strong>. Vui lòng xem lại và xác nhận để giữ chỗ với giá mới.</p></div>
                 <?php elseif ($flash): ?>
                     <div class="tvn-alert" role="alert"><p><?php echo esc_html($flash); ?></p><a class="tvn-btn tvn-btn-secondary" href="<?php echo esc_url(tvn_offer_search_url($o)); ?>">Chọn chuyến khác</a></div>
                 <?php endif; ?>
@@ -342,8 +386,8 @@ add_shortcode('tvn_book', function () {
                 </div>
                 <div class="tvn-card">
                     <div class="tvn-summary-head"><h3>Hành khách (<?php echo count($d['pax']); ?>)</h3><a href="<?php echo esc_url(tvn_step_url($d, 'hanh-khach')); ?>">Sửa hành khách</a></div>
-                    <table class="tvn-table"><thead><tr><th>Họ</th><th>Tên đệm và tên</th><th>Ngày sinh</th><th>Loại</th></tr></thead><tbody>
-                    <?php foreach ($d['pax'] as $p): ?><tr><td><?php echo esc_html($p['ho']); ?></td><td><?php echo esc_html($p['ten']); ?></td><td><?php echo esc_html(date('d/m/Y', strtotime($p['ns']))); ?></td><td><?php echo esc_html(TVN_PAX_LABEL[$p['type']]); ?></td></tr><?php endforeach; ?>
+                    <table class="tvn-table"><thead><tr><th>Họ</th><th>Tên đệm và tên</th><th>Ngày sinh</th><th>Giới tính</th><th>Loại</th></tr></thead><tbody>
+                    <?php foreach ($d['pax'] as $p): ?><tr><td><?php echo esc_html($p['ho']); ?></td><td><?php echo esc_html($p['ten']); ?></td><td><?php echo esc_html(date('d/m/Y', strtotime($p['ns']))); ?></td><td><?php echo esc_html(($p['gt'] ?? '') === 'F' ? 'Nữ' : 'Nam'); ?></td><td><?php echo esc_html(TVN_PAX_LABEL[$p['type']]); ?><?php echo !empty($p['hc']) ? esc_html(' · HC ' . $p['hc'] . ' (' . $p['qt'] . ', hạn ' . date('d/m/Y', strtotime($p['hhc'])) . ')') : ''; ?></td></tr><?php endforeach; ?>
                     </tbody></table>
                 </div>
                 <div class="tvn-card">
@@ -369,7 +413,7 @@ add_shortcode('tvn_book', function () {
                     <p class="tvn-muted">Mã đặt chỗ</p>
                     <p class="tvn-pnr"><?php echo esc_html($order->get_meta('_tvn_pnr')); ?></p>
                     <?php if ($pending): ?>
-                        <p>Thanh toán trước <strong><?php echo esc_html(wp_date('H:i, d/m/Y', (int) $order->get_meta('_tvn_hold_expires'))); ?></strong>. Quá hạn, chỗ sẽ tự hủy.</p>
+                        <p>Thanh toán trước <strong><?php echo esc_html(wp_date('H:i, d/m/Y', tvn_pay_deadline($order))); ?></strong>. Quá hạn, chỗ sẽ tự hủy.</p>
                         <div class="tvn-total tvn-total-lg"><span>Cần thanh toán</span><strong><?php echo esc_html(tvn_money($order->get_total())); ?></strong></div>
                         <p><a class="tvn-btn" href="<?php echo esc_url($order->get_checkout_payment_url()); ?>">Thanh toán ngay</a></p>
                     <?php elseif ($order->has_status(['processing', 'completed'])): ?>

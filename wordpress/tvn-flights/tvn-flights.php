@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: TicketVietnam – Vé máy bay
- * Description: Bán vé máy bay trên WooCommerce: tìm chuyến, đặt vé 5 bước, giữ chỗ, thanh toán, xuất vé, email, tra cứu đặt chỗ, bản đồ chặng bay và quản trị đơn. Đang dùng dữ liệu mẫu cho tới khi kết nối Tripota.
- * Version: 0.2.0
+ * Description: Bán vé máy bay trên WooCommerce qua Tripota Flight Hub: tìm chuyến, đặt vé 5 bước, kiểm giá, giữ chỗ, thanh toán, xuất vé có hạn mức, hủy giữ chỗ, đối soát, phí dịch vụ theo chính sách, tra cứu đặt chỗ, bản đồ chặng bay. Chưa cấu hình Tripota thì dùng dữ liệu mẫu.
+ * Version: 0.3.0
  * Author: TicketVietnam
  * Requires at least: 6.5
  * Requires PHP: 8.1
@@ -15,6 +15,7 @@ if (!defined('ABSPATH')) exit;
 define('TVN_FLIGHTS_FILE', __FILE__);
 
 require_once __DIR__ . '/includes/mock.php';
+require_once __DIR__ . '/includes/tripota.php';
 require_once __DIR__ . '/includes/orders.php';
 require_once __DIR__ . '/includes/shortcodes.php';
 require_once __DIR__ . '/includes/booking.php';
@@ -58,8 +59,11 @@ function tvn_activate() {
         $id = wp_insert_post(['post_title' => $title, 'post_name' => $slug, 'post_content' => $content, 'post_status' => 'publish', 'post_type' => 'page']);
         update_option($opt, $id);
     }
-    add_option('tvn_service_fee', 0);       // đồng / khách / chiều
-    add_option('tvn_issue_enabled', 'yes'); // công tắc xuất vé
+    add_option('tvn_issue_enabled', 'no');  // xuất vé thật (trừ tiền) tắt cho tới khi chủ bật
+    add_option('tvn_issue_daily_limit', 5);
+    add_option('tvn_issue_max_amount', 10000000);
+    add_option('tvn_hold_active_limit', 2);
+    add_option('tvn_hold_daily_limit', 6);
 }
 
 add_action('wp_enqueue_scripts', function () {

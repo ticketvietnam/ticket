@@ -36,22 +36,29 @@ add_shortcode('tvn_search', function () {
         if (!isset($ap[$q['tu']], $ap[$q['den']]) || $q['tu'] === $q['den']) $err = 'Điểm đi và điểm đến không hợp lệ.';
         elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $q['di']) || $q['di'] < wp_date('Y-m-d')) $err = 'Ngày đi không hợp lệ.';
         elseif ($q['ve'] && $q['ve'] < $q['di']) $err = 'Ngày về phải sau ngày đi.';
+        elseif ($e = tvn_tp_date_error($q['di'])) $err = $e;
+        elseif ($q['ve'] && ($e = tvn_tp_date_error($q['ve']))) $err = $e;
         if ($err) {
             echo '<p class="tvn-error">' . esc_html($err) . '</p>';
         } else {
-            $offers = tvn_mock_search($q['tu'], $q['den'], $q['di'], $q['ve'] ?: null, $q['nl'], $q['te'], $q['eb']);
-            tvn_save_offers($offers);
-            echo tvn_render_results($offers);
+            try {
+                $r = tvn_search_flights($q);
+                foreach ($r['errors'] as $sys => $msg) echo '<p class="tvn-muted tvn-small">Không lấy được chuyến của hệ ' . esc_html($sys) . ': ' . esc_html($msg) . '</p>';
+                echo tvn_render_results($r['offers'], $r['mode']);
+            } catch (TVN_Tripota_Error $e) {
+                echo '<p class="tvn-error">' . esc_html(tvn_tp_public_message($e)) . '</p>';
+            }
         }
     }
     return ob_get_clean();
 });
 
-function tvn_render_results($offers) {
+function tvn_render_results($offers, $mode = 'mock') {
     $al = tvn_airlines();
     ob_start(); ?>
     <?php echo tvn_steps_nav(0, 0, null); ?>
-    <p class="tvn-count"><?php echo count($offers); ?> lựa chọn, giá thấp nhất trước. Giá đã gồm phí dịch vụ.</p>
+    <?php if (!$offers): ?><p class="tvn-count">Không còn chuyến phù hợp cho ngày này. Thử ngày khác hoặc chặng khác.</p><?php return ob_get_clean(); endif; ?>
+    <p class="tvn-count"><?php echo count($offers); ?> lựa chọn, giá thấp nhất trước. Giá cho cả đoàn, đã gồm phí dịch vụ.<?php echo $mode === 'mock' ? ' Đang hiển thị dữ liệu mẫu.' : ''; ?></p>
     <div class="tvn-results">
     <?php foreach ($offers as $o): ?>
         <div class="tvn-offer">
@@ -59,7 +66,7 @@ function tvn_render_results($offers) {
                 <?php foreach ($o['legs'] as $leg): ?>
                     <div class="tvn-leg">
                         <strong><?php echo esc_html(substr($leg['start'], 11, 5)); ?> → <?php echo esc_html(substr($leg['end'], 11, 5)); ?></strong>
-                        <span><?php echo esc_html($al[$leg['carrier']] ?? $leg['carrier']); ?> <?php echo esc_html($leg['flight']); ?> · <?php echo esc_html($leg['from'] . '–' . $leg['to']); ?> · <?php echo (int) floor($leg['duration'] / 60); ?>g<?php echo sprintf('%02d', $leg['duration'] % 60); ?></span>
+                        <span><?php echo esc_html($al[$leg['carrier']] ?? $leg['carrier']); ?> <?php echo esc_html($leg['flight']); ?> · <?php echo esc_html($leg['from'] . '–' . $leg['to']); ?> · <?php echo (int) floor($leg['duration'] / 60); ?>g<?php echo sprintf('%02d', $leg['duration'] % 60); ?> · <?php echo empty($leg['stops']) ? 'bay thẳng' : (int) $leg['stops'] . ' điểm dừng'; ?></span>
                         <small>Hạng <?php echo esc_html($leg['class']); ?> · xách tay <?php echo esc_html($leg['hand']); ?> · <?php echo $leg['checked'] ? 'ký gửi ' . esc_html($leg['checked']) : 'không ký gửi'; ?> · <?php echo $leg['no_refund'] ? 'không hoàn' : 'được hoàn có phí'; ?> · còn <?php echo (int) $leg['seats']; ?> chỗ</small>
                     </div>
                 <?php endforeach; ?>
@@ -87,8 +94,7 @@ add_shortcode('tvn_lookup', function () {
         $order = $found[0] ?? null;
         if (!$order) $msg = 'Không tìm thấy đặt chỗ với mã và email này.';
         if ($order && isset($_POST['cancel_hold']) && wp_verify_nonce($_POST['_wpnonce'] ?? '', 'tvn_cancel_' . $order->get_id()) && $order->has_status('pending')) {
-            $order->update_status('cancelled', 'Khách tự hủy giữ chỗ.');
-            $msg = 'Đã hủy giữ chỗ.';
+            $msg = tvn_cancel_hold($order, 'Khách tự hủy giữ chỗ.') ? 'Đã hủy giữ chỗ.' : 'Chưa hủy được trên hãng, hệ thống sẽ thử lại. Đặt chỗ sẽ không bị thu tiền nếu bạn không thanh toán.';
         }
     }
     $status = ['pending' => 'Đang giữ chỗ, chờ thanh toán', 'processing' => 'Đã thanh toán, đang xuất vé', 'completed' => 'Đã xuất vé', 'cancelled' => 'Đã hủy', 'on-hold' => 'Đang xử lý', 'refunded' => 'Đã hoàn tiền', 'failed' => 'Thanh toán lỗi'];
@@ -122,12 +128,19 @@ add_shortcode('tvn_routes', function () {
     $ap = tvn_airports();
     $date = wp_date('Y-m-d', time() + 7 * DAY_IN_SECONDS);
     $out = '<div class="tvn-routes">';
+    $live = tvn_tp_mode() === 'live';
     foreach ($routes as [$from, $to]) {
-        $offers = tvn_mock_search($from, $to, $date, null, 1, 0, 0);
-        $min = $offers ? $offers[0]['total'] : 0;
+        // Chế độ thật: không gọi Tripota chỉ để trang trí trang chủ (tỉ lệ tra/đặt 500:1); dùng giá đã nhớ nếu có.
+        $min = 0;
+        if ($live) {
+            $min = (int) get_transient('tvn_route_min_' . $from . $to . $date);
+        } else {
+            $offers = tvn_mock_search($from, $to, $date, null, 1, 0, 0);
+            $min = $offers ? tvn_apply_fee($offers[0], tvn_fee_rules())['total'] : 0;
+        }
         $url = add_query_arg(['tu' => $from, 'den' => $to, 'di' => $date, 'nl' => 1, 'tim' => 1], tvn_page_url('tvn_page_search'));
-        $out .= sprintf('<a class="tvn-route" href="%s"><span class="tvn-route-name">%s → %s</span><span class="tvn-route-code">%s – %s</span><span class="tvn-route-price">từ <strong>%s</strong></span></a>',
-            esc_url($url), esc_html($ap[$from][0]), esc_html($ap[$to][0]), $from, $to, esc_html(tvn_money($min)));
+        $out .= sprintf('<a class="tvn-route" href="%s"><span class="tvn-route-name">%s → %s</span><span class="tvn-route-code">%s – %s</span><span class="tvn-route-price">%s</span></a>',
+            esc_url($url), esc_html($ap[$from][0]), esc_html($ap[$to][0]), $from, $to, $min ? 'từ <strong>' . esc_html(tvn_money($min)) . '</strong>' : 'Xem giá');
     }
     return $out . '</div>';
 });
