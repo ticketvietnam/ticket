@@ -51,6 +51,7 @@ async function AdminPanel() {
         <Link href="/quan-tri/hop-thu" className="mr-4 underline">Hộp thư</Link>
         <Link href="/quan-tri/du-lieu-mau" className="mr-4 underline">Dữ liệu mẫu</Link>
         <Link href="/quan-tri/doanh-nghiep" className="mr-4 underline">Doanh nghiệp</Link>
+        <Link href="/quan-tri/mau-email" className="mr-4 underline">Mẫu email</Link>
         <Link href="/quan-tri/tai-khoan" className="mr-4 underline">Tài khoản</Link>
         <Link href="/quan-tri/nhat-ky" className="mr-4 underline">Nhật ký</Link>
         <Link href="/quan-tri/doi-mat-khau" className="mr-4 underline">Đổi mật khẩu</Link>

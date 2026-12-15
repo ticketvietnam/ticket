@@ -92,6 +92,9 @@ test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấ
   // Bảng vé đã xuất mở được (đơn e2e chưa xuất vé vì không chạy worker).
   await page.goto("/quan-tri/ve-xuat?tatca=1");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vé đã xuất");
+  // Mẫu email: có bản xem trước email vé điện tử.
+  await page.goto("/quan-tri/mau-email");
+  await expect(page.getByTitle("Xem trước email")).toBeVisible();
 });
 
 test("link tìm kiếm chia sẻ được và giữ cách sắp xếp", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { resendMailer } from "@/lib/email/outbox";
-import { escapeHtml, renderOrderEmail, type OrderForEmail } from "@/lib/email/templates";
+import { checkinLines, escapeHtml, renderOrderEmail, type OrderForEmail } from "@/lib/email/templates";
 
 const order: OrderForEmail = {
   code: "TVNABC123",
@@ -75,5 +75,32 @@ describe("Resend", () => {
     process.env.EMAIL_FROM = "ve@example.com";
     const fake = (async () => new Response(JSON.stringify({ message: "domain not verified" }), { status: 403 })) as unknown as typeof fetch;
     await expect(resendMailer(fake)!({ to: "a@b.c", subject: "", html: "", text: "", idempotencyKey: "k" })).rejects.toThrow(/403.*domain/);
+  });
+});
+
+describe("đầu/chân email, mặt vé, làm thủ tục", () => {
+  const withCarrier = { ...order, itinerary: { journeys: [{ ...(order.itinerary as { journeys: object[] }).journeys[0], carriers: ["VJ"] }] } };
+
+  it("chân mặc định khi chưa cài; đầu/chân tùy chỉnh được thoát HTML, giữ xuống dòng", () => {
+    expect(renderOrderEmail("paid", order, null).text).toContain("Email tự động từ ticketvietnam.");
+    const m = renderOrderEmail("paid", order, null, { layout: { header: "VÉ <RẺ>", footer: "Hotline 1900\nHà Nội\n\nGiờ 8–22h" } });
+    expect(m.html).toContain("VÉ &lt;RẺ&gt;");
+    expect(m.html).toContain("Hotline 1900<br>Hà Nội");
+    expect(m.text).toMatch(/^VÉ <RẺ>/);
+    expect(m.text).not.toContain("Email tự động");
+  });
+
+  it("email vé điện tử có nút in vé và link làm thủ tục của hãng", () => {
+    const m = renderOrderEmail("issued", withCarrier as OrderForEmail, "https://x/don", { eticketLink: "https://x/mat-ve" });
+    expect(m.html).toContain("Xem và in vé điện tử");
+    expect(m.text).toContain("https://x/mat-ve");
+    expect(m.text).toContain("Vietjet Air: https://www.vietjetair.com/");
+    expect(renderOrderEmail("hold", withCarrier as OrderForEmail, null, { eticketLink: "https://x/mat-ve" }).text).not.toContain("mat-ve");
+  });
+
+  it("hãng không có link thủ tục thì hướng dẫn chung, không lặp hãng", () => {
+    const j = { from: "SGN", to: "BKK", departAt: "2027-01-01T08:00:00", arriveAt: "2027-01-01T09:30:00", flightNumbers: ["TG1"] };
+    const lines = checkinLines({ itinerary: { journeys: [{ ...j, carriers: ["TG"] }, { ...j, carriers: ["TG"] }] } });
+    expect(lines).toEqual(["Thai Airways: làm thủ tục trên website hoặc ứng dụng của hãng"]);
   });
 });

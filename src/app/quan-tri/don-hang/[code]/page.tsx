@@ -83,11 +83,16 @@ async function Detail({ params }: { params: PageProps<"/quan-tri/don-hang/[code]
         <span className="rounded-full bg-black/5 px-2 py-0.5 text-sm">{STATUS_LABEL[o.status] ?? o.status}</span>
         {o.mode === "mock" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm text-amber-800">dữ liệu mẫu</span>}
         {o.isInternal && <span className="rounded-full bg-black/5 px-2 py-0.5 text-sm">nội bộ</span>}
-        {o.accessToken && (
-          <Link href={`/ve-may-bay/don/${o.code}?t=${encodeURIComponent(o.accessToken)}`} target="_blank" className="ml-auto text-sm underline">
-            Xem như khách
-          </Link>
-        )}
+        <span className="ml-auto flex gap-4 text-sm">
+          {Array.isArray(o.tickets) && o.tickets.length > 0 && (
+            <Link href={`/quan-tri/don-hang/${o.code}/mat-ve`} className="underline">In mặt vé</Link>
+          )}
+          {o.accessToken && (
+            <Link href={`/ve-may-bay/don/${o.code}?t=${encodeURIComponent(o.accessToken)}`} target="_blank" className="underline">
+              Xem như khách
+            </Link>
+          )}
+        </span>
       </div>
       {o.lastError && <p className="mt-2 rounded bg-red-50 p-2 text-sm text-red-800">{o.lastError}</p>}
       <div className="mt-3 flex flex-wrap gap-3 text-sm">

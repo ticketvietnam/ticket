@@ -15,6 +15,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "flag.set": "Bật/tắt công tắc",
   "settings.issue_limits": "Sửa hạn mức xuất vé",
   "settings.business": "Sửa thông tin doanh nghiệp",
+  "settings.email": "Sửa đầu/chân email khách",
   "settings.invoice": "Sửa cài đặt hóa đơn",
   "fee.create": "Thêm chính sách phí dịch vụ",
   "fee.update": "Sửa chính sách phí dịch vụ",
