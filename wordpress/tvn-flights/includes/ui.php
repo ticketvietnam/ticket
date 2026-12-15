@@ -138,6 +138,8 @@ add_filter('body_class', function ($c) {
     if (is_front_page()) $c[] = 'tvn-front';
     // Trang ứng dụng (tìm, đặt vé, tra cứu, chặng): tiêu đề gọn, nội dung không đóng khung.
     if (is_singular() && preg_match('/\[tvn_(search|book|lookup)/', (string) get_post_field('post_content', get_queried_object_id()))) $c[] = 'tvn-app';
+    // Đang xem kết quả: bỏ dải tiêu đề trang để thấy nhiều chuyến hơn.
+    if (!empty($_GET['tim']) && in_array('tvn-app', $c, true)) $c[] = 'tvn-has-res';
     return $c;
 });
 

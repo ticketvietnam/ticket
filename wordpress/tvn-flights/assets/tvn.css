@@ -534,7 +534,7 @@ body.tvn-chrome :where(a,button,summary,input,select,textarea,[tabindex]):focus-
 /* Ô tìm: ô 56px, nhãn 12px, giá trị 15px; không cắt chữ ngày */
 .tvn-sx-trip{margin:0 0 10px}
 .tvn-sx-trip span{padding:5px 14px;font-size:.8125rem;border-radius:var(--tvn-radius)}
-.tvn-sx-row{grid-template-columns:minmax(0,2.1fr) minmax(0,1.7fr) minmax(0,1fr) auto}
+@media(min-width:1024px){.tvn-sx-row{grid-template-columns:minmax(0,2.1fr) minmax(0,1.7fr) minmax(0,1fr) auto}}
 .tvn-sx-f{min-height:var(--tvn-h-search);padding:6px 12px;border-radius:var(--tvn-radius);gap:0}
 .tvn-sx-l{font-size:var(--tvn-fs-cap)}
 .tvn-sx-v{font-size:.9375rem}.tvn-sx-s{font-size:var(--tvn-fs-cap)}
@@ -664,3 +664,17 @@ body.tvn-app .page-hero-section h1.entry-title{font-size:var(--tvn-fs-page)}
 .tvn-table th{font-size:var(--tvn-fs-cap)}
 .tvn-badge{padding:2px 10px;font-size:var(--tvn-fs-sm)}
 .tvn-404{margin:32px auto 48px}
+/* 0.6.0: trang kết quả gọn (không dải tiêu đề), dải tin cậy cách ô tìm */
+.tvn-has-res .entry-hero{display:none}
+.tvn-has-res .content-area{margin-top:16px}
+.tvn-has-res .tvn-steps{margin:12px 0 8px}
+.tvn-front .tvn-trust2{margin-top:16px}
+/* 0.6.0 di động: số bước giữ hình tròn, thanh tóm tắt 2 cột, thẻ giá căn trên */
+@media(max-width:640px){.tvn-step.is-current .tvn-step-in .tvn-step-no{display:grid}}
+@media(max-width:600px){
+.tvn-sum>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:center}
+.tvn-sum-od{grid-column:1;flex-wrap:wrap;gap:4px 6px}.tvn-sum-meta{grid-column:1;width:auto}
+.tvn-sum-edit{grid-column:2;grid-row:1/span 2;margin:0}
+}
+@media(min-width:861px){.tvn-fc:has(.tvn-fc-more[open]) .tvn-fc-buy{justify-content:flex-start;padding-top:20px}}
+@media(max-width:359px){.tvn-sx-dates{grid-template-columns:1fr}}
