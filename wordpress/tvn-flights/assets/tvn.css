@@ -14,3 +14,20 @@
 .tvn-price td,.tvn-price th{padding:4px 12px 4px 0}
 .tvn-link{background:none!important;color:#b91c1c!important;text-decoration:underline;padding:0!important}
 @media(max-width:600px){.tvn-offer{flex-direction:column}.tvn-offer-price{align-items:stretch}}
+/* Trang chủ (Kadence) */
+.tvn-hero{background:linear-gradient(135deg,#7c2d12 0%,#c2410c 60%,#ea580c 100%);padding:56px 20px 40px!important;margin-top:0!important;margin-bottom:32px}
+.tvn-hero .tvn-hero-title{color:#fff;font-size:clamp(28px,4vw,44px);line-height:1.15;max-width:760px;margin:0 0 12px}
+.tvn-hero .tvn-hero-sub{color:#ffedd5;font-size:18px;max-width:680px;margin:0 0 24px}
+.tvn-hero .tvn-search{box-shadow:0 20px 40px rgba(0,0,0,.18);border:0}
+.tvn-routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:40px}
+.tvn-route{display:flex;flex-direction:column;gap:2px;padding:16px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;text-decoration:none!important;color:#111827!important;transition:border-color .15s,box-shadow .15s}
+.tvn-route:hover{border-color:#c2410c;box-shadow:0 6px 16px rgba(194,65,12,.12)}
+.tvn-route-name{font-weight:700;font-size:17px}.tvn-route-code{color:#6b7280;font-size:13px}
+.tvn-route-price{margin-top:6px;color:#374151}.tvn-route-price strong{color:#c2410c;font-size:18px}
+.tvn-why{margin-bottom:40px}.tvn-why h3{color:#c2410c}
+.tvn-faq{border:1px solid #e5e7eb;border-radius:10px;padding:12px 16px;margin-bottom:8px;background:#fff}
+.tvn-faq summary{font-weight:600;cursor:pointer}
+.tvn-hero h1,.tvn-hero .tvn-hero-sub,.tvn-hero .tvn-search{max-width:1100px;margin-left:auto!important;margin-right:auto!important;padding-left:0;padding-right:0}
+.tvn-hero .tvn-search{padding:16px}
+@media(min-width:900px){.tvn-hero .tvn-search{grid-template-columns:repeat(4,1fr)}}
+.tvn-hero h1{max-width:1100px!important;width:100%}

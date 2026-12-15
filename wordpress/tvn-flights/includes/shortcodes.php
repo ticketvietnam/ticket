@@ -200,3 +200,19 @@ add_shortcode('tvn_lookup', function () {
 });
 
 // Trang order-pay của WooCommerce không bắt đăng nhập với khách vãng lai khi có key trong link.
+
+/** [tvn_routes]: thẻ chặng phổ biến, giá thấp nhất ngày +7 (dữ liệu mẫu). */
+add_shortcode('tvn_routes', function () {
+    $routes = [['HAN', 'SGN'], ['SGN', 'HAN'], ['HAN', 'DAD'], ['SGN', 'DAD'], ['HAN', 'PQC'], ['SGN', 'PQC'], ['HAN', 'CXR'], ['SGN', 'HPH']];
+    $ap = tvn_airports();
+    $date = wp_date('Y-m-d', time() + 7 * DAY_IN_SECONDS);
+    $out = '<div class="tvn-routes">';
+    foreach ($routes as [$from, $to]) {
+        $offers = tvn_mock_search($from, $to, $date, null, 1, 0, 0);
+        $min = $offers ? $offers[0]['total'] : 0;
+        $url = add_query_arg(['tu' => $from, 'den' => $to, 'di' => $date, 'nl' => 1, 'tim' => 1], tvn_page_url('tvn_page_search'));
+        $out .= sprintf('<a class="tvn-route" href="%s"><span class="tvn-route-name">%s → %s</span><span class="tvn-route-code">%s – %s</span><span class="tvn-route-price">từ <strong>%s</strong></span></a>',
+            esc_url($url), esc_html($ap[$from][0]), esc_html($ap[$to][0]), $from, $to, esc_html(tvn_money($min)));
+    }
+    return $out . '</div>';
+});
