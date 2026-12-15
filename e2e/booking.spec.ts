@@ -77,6 +77,7 @@ test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấ
   await page.locator('input[name="password"]').fill(E2E_ADMIN.password);
   await page.locator("form button").click();
   await expect(page).toHaveURL(/\/quan-tri$/);
+  await expect(page.getByRole("heading", { name: /Việc cần xử lý hôm nay/ })).toBeVisible();
   // Đơn e2e là dữ liệu mẫu: bật "gồm dữ liệu mẫu", tìm theo mã, mở trang chi tiết.
   await page.goto(`/quan-tri/don-hang?tatca=1&q=${code}`);
   await expect(page.getByText(/^1 đơn/)).toBeVisible();

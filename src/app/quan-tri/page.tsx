@@ -7,6 +7,7 @@ import { FLAG_INFO, FLAGS } from "@/lib/flags";
 import { tripotaMode } from "@/lib/tripota";
 import { getNumberSetting, SETTINGS } from "@/lib/settings";
 import { logout, saveSettings, setFlag } from "./actions";
+import { TodayPanel } from "./TodayPanel";
 
 export const metadata: Metadata = { title: "Quản trị", robots: { index: false } };
 
@@ -57,6 +58,8 @@ async function AdminPanel() {
           <button className="underline">Đăng xuất</button>
         </form>
       </div>
+
+      <TodayPanel />
 
       <h2 className="mt-8 font-semibold">Công tắc</h2>
       <ul className="mt-3 divide-y divide-black/10 rounded-lg border border-black/10">
