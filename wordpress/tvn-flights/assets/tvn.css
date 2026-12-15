@@ -1,33 +1,71 @@
-.tvn-search{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;padding:16px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;margin-bottom:20px}
-.tvn-search label,.tvn-book label{display:flex;flex-direction:column;font-size:14px;gap:4px}
-.tvn-search input,.tvn-search select,.tvn-book input{padding:8px;border:1px solid #d1d5db;border-radius:8px;font-size:15px}
-.tvn-search button,.tvn-book button,.tvn-btn{background:#c2410c;color:#fff!important;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
-.tvn-results{display:flex;flex-direction:column;gap:10px}
-.tvn-offer{display:flex;justify-content:space-between;gap:16px;border:1px solid #e5e7eb;border-radius:12px;padding:14px;background:#fff}
+/* Ticket Việt Nam: giao diện theo bản demo GitLab (packages/ui/src/styles/01-tokens-base.css, 05-discovery-hero.css) */
+:root{--tvn-primary:#0b57d0;--tvn-primary-hover:#0842a0;--tvn-accent:#ea4335;--tvn-ink:#202124;--tvn-muted:#5f6368;--tvn-subtle:#f8f9fa;--tvn-tint:#e8f0fe;--tvn-border:#8a9096;--tvn-line:#dadce0;--tvn-error:#b3261e;--tvn-success:#137333;--tvn-radius-sm:8px;--tvn-radius:12px;--tvn-radius-lg:24px;--tvn-search-elevation:0 4px 12px #20212424,0 18px 48px #20212420;--tvn-hero-scrim:#101820a6;--tvn-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.tvn-search,.tvn-book,.tvn-results,.tvn-home{font-family:var(--tvn-font);color:var(--tvn-ink)}
+/* Ô tìm và biểu mẫu */
+.tvn-search{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;padding:16px;border:1px solid var(--tvn-line);border-radius:var(--tvn-radius);background:#fff;margin-bottom:20px}
+.tvn-search label,.tvn-book label{display:grid;gap:6px;font-size:.9375rem;font-weight:650;color:var(--tvn-ink)}
+.tvn-search input,.tvn-search select,.tvn-book input{min-height:56px;padding:10px 12px;border:1px solid var(--tvn-border);border-radius:var(--tvn-radius-sm);font-size:1rem;font-weight:400;color:var(--tvn-ink);background:#fff;width:100%;box-sizing:border-box}
+.tvn-search input:focus,.tvn-search select:focus,.tvn-book input:focus{outline:none;border-color:var(--tvn-muted);box-shadow:inset 0 0 0 1px var(--tvn-muted)}
+.tvn-search button,.tvn-book button,.tvn-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;background:var(--tvn-primary);color:#fff!important;border:1px solid transparent;border-radius:999px;font-weight:650;line-height:1.35;cursor:pointer;text-decoration:none}
+.tvn-search button{min-height:56px}
+.tvn-search button:hover,.tvn-book button:hover,.tvn-btn:hover{background:var(--tvn-primary-hover)}
+/* Kết quả */
+.tvn-count{color:var(--tvn-muted)}
+.tvn-results{display:flex;flex-direction:column;gap:12px}
+.tvn-offer{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--tvn-line);border-radius:var(--tvn-radius);padding:16px 20px;background:#fff;transition:box-shadow .15s}
+.tvn-offer:hover{box-shadow:0 2px 8px #20212412}
 .tvn-leg{display:flex;flex-direction:column;margin-bottom:6px}
-.tvn-leg strong{font-size:18px}.tvn-leg small{color:#6b7280}
-.tvn-offer-price{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:130px}
-.tvn-offer-price strong{font-size:18px;color:#c2410c}
-.tvn-error{color:#b91c1c;font-weight:600}
-.tvn-book form{display:flex;flex-direction:column;gap:10px;max-width:520px}
-.tvn-book .tvn-check{flex-direction:row;align-items:center;gap:8px}
+.tvn-leg strong{font-size:1.125rem}.tvn-leg small{color:var(--tvn-muted)}
+.tvn-offer-price{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:140px}
+.tvn-offer-price strong{font-size:1.25rem;color:var(--tvn-ink)}
+.tvn-error{color:var(--tvn-error);font-weight:600}
+.tvn-book form{display:flex;flex-direction:column;gap:12px;max-width:560px}
+.tvn-book .tvn-check{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.tvn-book .tvn-check input{min-height:auto;width:auto}
 .tvn-price td,.tvn-price th{padding:4px 12px 4px 0}
-.tvn-link{background:none!important;color:#b91c1c!important;text-decoration:underline;padding:0!important}
+.tvn-link{background:none!important;color:var(--tvn-error)!important;text-decoration:underline;padding:0!important;min-height:auto!important}
 @media(max-width:600px){.tvn-offer{flex-direction:column}.tvn-offer-price{align-items:stretch}}
-/* Trang chủ (Kadence) */
-.tvn-hero{background:linear-gradient(135deg,#7c2d12 0%,#c2410c 60%,#ea580c 100%);padding:56px 20px 40px!important;margin-top:0!important;margin-bottom:32px}
-.tvn-hero .tvn-hero-title{color:#fff;font-size:clamp(28px,4vw,44px);line-height:1.15;max-width:760px;margin:0 0 12px}
-.tvn-hero .tvn-hero-sub{color:#ffedd5;font-size:18px;max-width:680px;margin:0 0 24px}
-.tvn-hero .tvn-search{box-shadow:0 20px 40px rgba(0,0,0,.18);border:0}
-.tvn-routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:40px}
-.tvn-route{display:flex;flex-direction:column;gap:2px;padding:16px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;text-decoration:none!important;color:#111827!important;transition:border-color .15s,box-shadow .15s}
-.tvn-route:hover{border-color:#c2410c;box-shadow:0 6px 16px rgba(194,65,12,.12)}
-.tvn-route-name{font-weight:700;font-size:17px}.tvn-route-code{color:#6b7280;font-size:13px}
-.tvn-route-price{margin-top:6px;color:#374151}.tvn-route-price strong{color:#c2410c;font-size:18px}
-.tvn-why{margin-bottom:40px}.tvn-why h3{color:#c2410c}
-.tvn-faq{border:1px solid #e5e7eb;border-radius:10px;padding:12px 16px;margin-bottom:8px;background:#fff}
-.tvn-faq summary{font-weight:600;cursor:pointer}
-.tvn-hero h1,.tvn-hero .tvn-hero-sub,.tvn-hero .tvn-search{max-width:1100px;margin-left:auto!important;margin-right:auto!important;padding-left:0;padding-right:0}
-.tvn-hero .tvn-search{padding:16px}
-@media(min-width:900px){.tvn-hero .tvn-search{grid-template-columns:repeat(4,1fr)}}
-.tvn-hero h1{max-width:1100px!important;width:100%}
+/* Trang chủ: ảnh nền toàn khung, lớp phủ tối, ô tìm nổi chồng 1/3 */
+body.home{background:#fff}
+.tvn-hero{position:relative;isolation:isolate;min-height:66vh;display:flex;flex-direction:column;justify-content:center;padding:112px 16px 160px!important;margin:0!important;background:#202124 url("/wp-content/uploads/tvn-hero.jpg") center/cover no-repeat;color:#fff;text-align:center}
+.tvn-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--tvn-hero-scrim)}
+.tvn-hero h1.tvn-hero-title{color:#fff;font-size:clamp(2rem,5vw,3.75rem);line-height:1.18;letter-spacing:-.025em;margin:0 auto 10px;max-width:none}
+.tvn-hero .tvn-hero-sub{color:#fff;font-size:1.125rem;max-width:65ch;margin:0 auto;text-shadow:0 1px 8px #1018206b}
+.tvn-hero .tvn-hero-credit{position:absolute;right:12px;top:72px;margin:0;font-size:.75rem;color:#ffffffb3}
+.tvn-hero .tvn-hero-credit a{color:inherit}
+.tvn-home-search{position:relative;z-index:2;max-width:1200px;margin:-120px auto 0!important;padding:16px 20px 4px;background:#fff;border:1px solid var(--tvn-line);border-radius:var(--tvn-radius-lg);box-shadow:var(--tvn-search-elevation);text-align:left}
+.tvn-home-search .tvn-search-tab{display:inline-flex;align-items:center;gap:8px;margin:0 0 4px;padding:8px 14px;border-radius:999px;background:var(--tvn-tint);color:var(--tvn-primary);font-weight:650;font-size:.9375rem}
+.tvn-home-search .tvn-search{border:0;padding:12px 0;margin:0}
+@media(min-width:900px){.tvn-home-search .tvn-search{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tvn-home-body{max-width:1200px;margin:0 auto;padding:0 16px}
+.tvn-home-body h2{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.025em;margin:48px 0 8px;color:var(--tvn-ink)}
+.tvn-home-body .tvn-intro{color:var(--tvn-muted);margin:0 0 20px}
+/* Dải giá trị */
+.tvn-trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:40px}
+.tvn-trust>div{padding:20px;border:1px solid var(--tvn-line);border-radius:var(--tvn-radius);background:#fff}
+.tvn-trust h3{font-size:1.05rem;margin:0 0 6px;color:var(--tvn-ink)}
+.tvn-trust p{margin:0;color:var(--tvn-muted);font-size:.9375rem}
+.tvn-trust .tvn-ico{display:grid;place-items:center;width:44px;height:44px;margin-bottom:12px;border-radius:12px;background:var(--tvn-tint);color:var(--tvn-primary);font-size:22px}
+/* Chặng bay gợi ý */
+.tvn-routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.tvn-route{display:flex;flex-direction:column;gap:2px;padding:16px 20px;border:1px solid var(--tvn-line);border-radius:var(--tvn-radius);background:#fff;text-decoration:none!important;color:var(--tvn-ink)!important;transition:border-color .15s,box-shadow .15s}
+.tvn-route:hover{border-color:var(--tvn-primary);box-shadow:0 2px 8px #20212412}
+.tvn-route-name{font-weight:650;font-size:1.0625rem}.tvn-route-code{color:var(--tvn-muted);font-size:.8125rem}
+.tvn-route-price{margin-top:8px;color:var(--tvn-muted);font-size:.9375rem}.tvn-route-price strong{color:var(--tvn-primary);font-size:1.125rem}
+/* Điểm đến nổi bật */
+.tvn-dests{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.tvn-dest{display:flex;flex-direction:column;gap:4px;padding:18px;border-radius:var(--tvn-radius);background:var(--tvn-subtle);border:1px solid transparent;text-decoration:none!important;color:var(--tvn-ink)!important}
+.tvn-dest:hover{border-color:var(--tvn-primary);background:var(--tvn-tint)}
+.tvn-dest b{font-size:1.0625rem}.tvn-dest span{color:var(--tvn-muted);font-size:.875rem}
+.tvn-dest em{font-style:normal;color:var(--tvn-primary);font-weight:650;font-size:.875rem;margin-top:6px}
+/* Câu hỏi */
+.tvn-faq{border:0;border-bottom:1px solid var(--tvn-line);padding:16px 4px;margin:0;background:none}
+.tvn-faq summary{font-weight:650;cursor:pointer;color:var(--tvn-ink)}
+.tvn-faq p{color:var(--tvn-muted);margin:8px 0 0}
+.tvn-home-body .tvn-faq-wrap{margin-bottom:64px}
+/* Đầu trang trong suốt trên ảnh */
+body.transparent-header .site-branding .site-title,body.transparent-header .site-branding .site-description,body.transparent-header #masthead .header-navigation .menu>li>a,body.transparent-header #masthead .mobile-toggle-open-container .menu-toggle-open{color:#fff!important}
+body.transparent-header #masthead .header-navigation .menu>li>a:hover{color:var(--tvn-primary)!important;background:var(--tvn-tint);border-radius:999px}
+.site-branding .site-title{font-weight:800;letter-spacing:-.045em}
+@media(max-width:767px){.tvn-hero{padding:120px 16px 220px!important}.tvn-home-search{margin:-200px 12px 0!important}}
+.tvn-search select{-webkit-appearance:none;appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%235f6368%27 stroke-width=%272%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 14px center;border-color:var(--tvn-border)!important}
