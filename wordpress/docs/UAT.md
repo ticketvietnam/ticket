@@ -40,7 +40,7 @@ Ký hiệu: [x] đã kiểm 15/12/2026, [ ] người nghiệm thu kiểm lại.
 
 ## F. Nghiệm thu cuối
 - [ ] Chủ dự án duyệt giao diện trên điện thoại thật và máy tính.
-- [ ] Đưa bản 0.6.0 lên ticket.vivagotravel.com và chạy lại kiểm thử tự động.
+- [x] Đưa bản 0.6.0 lên ticket.vivagotravel.com và chạy lại kiểm thử tự động (46/46, 15/12/2026 22:08).
 
 ## Ngoài phạm vi nghiệm thu giao diện (phụ thuộc bên ngoài)
 Các mục sau không chặn nghiệm thu UI 2.0; sẽ bổ sung khi có:
