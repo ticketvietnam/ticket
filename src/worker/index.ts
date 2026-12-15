@@ -2,6 +2,7 @@ import { PgBoss } from "pg-boss";
 import { issuePaidOrders, recheckUncertainIssues } from "../lib/booking/issue";
 import { expireHolds } from "../lib/booking/orders";
 import { sendPendingEmails } from "../lib/email/outbox";
+import { queueDepartureReminders } from "../lib/email/reminders";
 import { checkAndAlert } from "../lib/ops/alerts";
 import { flagAdjustments, issuePendingInvoices, skipCancelled } from "../lib/invoice";
 import { purgeExpiredOffers } from "../lib/tripota";
@@ -16,6 +17,7 @@ import { recordHeartbeat } from "../lib/ops/health";
  * - issue-invoices: mỗi 5 phút lập hóa đơn điện tử cho đơn đã xuất vé quá thời gian chờ.
  * - purge-offers: mỗi 30 phút xóa lựa chọn chuyến bay đã quá 20 phút.
  * - recheck-issues: mỗi 5 phút đọc lại trên hãng các đơn xuất vé chưa rõ kết quả; đã xuất thì ghi nhận vé.
+ * - remind-departures: mỗi 30 phút xếp email nhắc chuyến bay trong khoảng 3–26 giờ tới, kèm link làm thủ tục của hãng.
  * - send-emails: mỗi phút gửi email trong hộp thư đi (chưa có RESEND_API_KEY thì chỉ ghi log).
  */
 async function main() {
@@ -60,6 +62,13 @@ async function main() {
   await boss.work("send-emails", async () => {
     const n = await sendPendingEmails();
     if (n) console.log(`[worker] đã gửi ${n} email`);
+  });
+
+  await boss.createQueue("remind-departures");
+  await boss.schedule("remind-departures", "*/30 * * * *");
+  await boss.work("remind-departures", async () => {
+    const n = await queueDepartureReminders();
+    if (n) console.log(`[worker] đã xếp ${n} email nhắc chuyến bay`);
   });
 
   await boss.createQueue("check-alerts");

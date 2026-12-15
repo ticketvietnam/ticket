@@ -1,4 +1,6 @@
+import { airlineName, checkinUrl } from "@/lib/flights/airlines";
 import type { FlightOffer, Ticket } from "@/lib/tripota/types";
+import { DEFAULT_FOOTER, NO_LAYOUT, type EmailLayout } from "./layout";
 
 export type EmailKind = "hold" | "paid" | "issued" | "refund";
 
@@ -57,8 +59,52 @@ function block(title: string, lines: string[]): { html: string; text: string } {
   };
 }
 
+function button(link: string, label: string) {
+  return {
+    html: `<p style="margin:20px 0"><a href="${escapeHtml(link)}" style="background:#0b63ce;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${escapeHtml(label)}</a></p>`,
+    text: `\n${label}: ${link}\n`,
+  };
+}
+
+const paragraphs = (s: string, style = "") =>
+  s
+    .split(/\n{2,}/)
+    .map((p) => `<p${style ? ` style="${style}"` : ""}>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+
+/** Khung chung: đầu email (nếu có), lời chào, nội dung, chân email (mặc định một dòng tự động). */
+function shell(layout: EmailLayout, hello: string, intro: string, body: { html: string; text: string }[]): { html: string; text: string } {
+  const footer = layout.footer || DEFAULT_FOOTER;
+  const head = layout.header
+    ? `<div style="border-bottom:1px solid #e5e7eb;padding-bottom:8px;margin-bottom:12px;font-weight:600">${paragraphs(layout.header, "margin:0")}</div>`
+    : "";
+  const html = `<!doctype html><html lang="vi"><body style="font-family:Arial,sans-serif;color:#171717;max-width:560px;margin:auto;padding:16px">
+${head}<p>${escapeHtml(hello)}</p><p>${escapeHtml(intro)}</p>${body.map((p) => p.html).join("")}
+<div style="color:#6b7280;font-size:12px;margin-top:24px;border-top:1px solid #e5e7eb;padding-top:8px">${paragraphs(footer, "margin:4px 0")}</div>
+</body></html>`;
+  const text = `${layout.header ? `${layout.header}\n\n` : ""}${hello}\n\n${intro}\n${body.map((p) => p.text).join("")}\n-- \n${footer}`;
+  return { html, text };
+}
+
+/** Link làm thủ tục trực tuyến theo hãng của từng chặng (không trùng). */
+export function checkinLines(order: Pick<OrderForEmail, "itinerary">): string[] {
+  const offer = order.itinerary as FlightOffer;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const j of offer?.journeys ?? []) {
+    const code = j.carriers?.[0];
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    const url = checkinUrl(code);
+    out.push(url ? `${airlineName(code)}: ${url}` : `${airlineName(code)}: làm thủ tục trên website hoặc ứng dụng của hãng`);
+  }
+  return out;
+}
+
+export type EmailExtras = { layout?: EmailLayout; eticketLink?: string | null };
+
 /** Dựng email cho một bước của đơn. link = trang đơn kèm mã truy cập (có thể không có). */
-export function renderOrderEmail(kind: EmailKind, order: OrderForEmail, link: string | null): RenderedEmail {
+export function renderOrderEmail(kind: EmailKind, order: OrderForEmail, link: string | null, extras: EmailExtras = {}): RenderedEmail {
   const hello = `Chào ${order.contactName},`;
   const intro: Record<EmailKind, string> = {
     hold: `Chúng tôi đã giữ chỗ cho đơn ${order.code}. Vé chỉ được xuất sau khi thanh toán${
@@ -82,40 +128,30 @@ export function renderOrderEmail(kind: EmailKind, order: OrderForEmail, link: st
     block("Hành khách", passengers(order)),
     block("Tổng tiền", [vnd.format(order.totalAmount)]),
   ];
-  const cta = link
-    ? {
-        html: `<p style="margin:20px 0"><a href="${escapeHtml(link)}" style="background:#0b63ce;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${
-          kind === "hold" ? "Xem đơn và thanh toán" : "Xem đơn"
-        }</a></p>`,
-        text: `\nXem đơn: ${link}\n`,
-      }
-    : { html: "", text: "" };
-
-  const html = `<!doctype html><html lang="vi"><body style="font-family:Arial,sans-serif;color:#171717;max-width:560px;margin:auto;padding:16px">
-<p>${escapeHtml(hello)}</p><p>${escapeHtml(intro[kind])}</p>${parts.map((p) => p.html).join("")}${cta.html}
-<p style="color:#6b7280;font-size:12px;margin-top:24px">Email tự động từ ticketvietnam.</p>
-</body></html>`;
-  const text = `${hello}\n\n${intro[kind]}\n${parts.map((p) => p.text).join("")}${cta.text}\n-- ticketvietnam`;
+  if (kind === "issued") parts.push(block("Làm thủ tục trực tuyến (thường mở 24 giờ trước giờ bay)", checkinLines(order)));
+  const ctas = [
+    ...(kind === "issued" && extras.eticketLink ? [button(extras.eticketLink, "Xem và in vé điện tử")] : []),
+    ...(link ? [button(link, kind === "hold" ? "Xem đơn và thanh toán" : "Xem đơn")] : []),
+  ];
+  const { html, text } = shell(extras.layout ?? NO_LAYOUT, hello, intro[kind], [...parts, ...ctas]);
   return { subject: subject[kind], html, text };
 }
 
 export type Notice = { subject: string; intro: string; lines?: { title: string; items: string[] }[]; cta?: string };
 
 /** Email thông báo chung (yêu cầu đổi/hoàn, hoàn tiền...), cùng khung với email đơn. */
-export function renderNoticeEmail(order: Pick<OrderForEmail, "contactName">, notice: Notice, link: string | null): RenderedEmail {
+export function renderNoticeEmail(
+  order: Pick<OrderForEmail, "contactName">,
+  notice: Notice,
+  link: string | null,
+  extras: EmailExtras = {},
+): RenderedEmail {
   const hello = `Chào ${order.contactName},`;
   const parts = (notice.lines ?? []).map((l) => block(l.title, l.items));
-  const label = notice.cta ?? "Xem đơn";
-  const cta = link
-    ? {
-        html: `<p style="margin:20px 0"><a href="${escapeHtml(link)}" style="background:#0b63ce;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${escapeHtml(label)}</a></p>`,
-        text: `\n${label}: ${link}\n`,
-      }
-    : { html: "", text: "" };
-  const html = `<!doctype html><html lang="vi"><body style="font-family:Arial,sans-serif;color:#171717;max-width:560px;margin:auto;padding:16px">
-<p>${escapeHtml(hello)}</p><p>${escapeHtml(notice.intro)}</p>${parts.map((p) => p.html).join("")}${cta.html}
-<p style="color:#6b7280;font-size:12px;margin-top:24px">Email tự động từ ticketvietnam.</p>
-</body></html>`;
-  const text = `${hello}\n\n${notice.intro}\n${parts.map((p) => p.text).join("")}${cta.text}\n-- ticketvietnam`;
+  const ctas = [
+    ...(extras.eticketLink ? [button(extras.eticketLink, "Xem và in vé điện tử")] : []),
+    ...(link ? [button(link, notice.cta ?? "Xem đơn")] : []),
+  ];
+  const { html, text } = shell(extras.layout ?? NO_LAYOUT, hello, notice.intro, [...parts, ...ctas]);
   return { subject: notice.subject, html, text };
 }

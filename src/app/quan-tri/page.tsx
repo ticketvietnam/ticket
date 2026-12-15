@@ -7,6 +7,7 @@ import { FLAG_INFO, FLAGS } from "@/lib/flags";
 import { tripotaMode } from "@/lib/tripota";
 import { getNumberSetting, SETTINGS } from "@/lib/settings";
 import { logout, saveSettings, setFlag } from "./actions";
+import { TodayPanel } from "./TodayPanel";
 
 export const metadata: Metadata = { title: "Quản trị", robots: { index: false } };
 
@@ -42,6 +43,7 @@ async function AdminPanel() {
         </span>
         <Link href="/quan-tri/so-lieu" className="ml-auto mr-4 underline">Số liệu</Link>
         <Link href="/quan-tri/don-hang" className="mr-4 underline">Đơn vé máy bay</Link>
+        <Link href="/quan-tri/ve-xuat" className="mr-4 underline">Vé đã xuất</Link>
         <Link href="/quan-tri/yeu-cau" className="mr-4 underline">Đổi/hoàn vé</Link>
         <Link href="/quan-tri/phi-dich-vu" className="mr-4 underline">Phí dịch vụ</Link>
         <Link href="/quan-tri/hoa-don" className="mr-4 underline">Hóa đơn</Link>
@@ -49,6 +51,7 @@ async function AdminPanel() {
         <Link href="/quan-tri/hop-thu" className="mr-4 underline">Hộp thư</Link>
         <Link href="/quan-tri/du-lieu-mau" className="mr-4 underline">Dữ liệu mẫu</Link>
         <Link href="/quan-tri/doanh-nghiep" className="mr-4 underline">Doanh nghiệp</Link>
+        <Link href="/quan-tri/mau-email" className="mr-4 underline">Mẫu email</Link>
         <Link href="/quan-tri/tai-khoan" className="mr-4 underline">Tài khoản</Link>
         <Link href="/quan-tri/nhat-ky" className="mr-4 underline">Nhật ký</Link>
         <Link href="/quan-tri/doi-mat-khau" className="mr-4 underline">Đổi mật khẩu</Link>
@@ -56,6 +59,8 @@ async function AdminPanel() {
           <button className="underline">Đăng xuất</button>
         </form>
       </div>
+
+      <TodayPanel />
 
       <h2 className="mt-8 font-semibold">Công tắc</h2>
       <ul className="mt-3 divide-y divide-black/10 rounded-lg border border-black/10">

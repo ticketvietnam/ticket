@@ -77,8 +77,24 @@ test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấ
   await page.locator('input[name="password"]').fill(E2E_ADMIN.password);
   await page.locator("form button").click();
   await expect(page).toHaveURL(/\/quan-tri$/);
-  await page.goto("/quan-tri/don-hang");
-  await expect(page.getByText(code)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Việc cần xử lý hôm nay/ })).toBeVisible();
+  // Đơn e2e là dữ liệu mẫu: bật "gồm dữ liệu mẫu", tìm theo mã, mở trang chi tiết.
+  await page.goto(`/quan-tri/don-hang?tatca=1&q=${code}`);
+  await expect(page.getByText(/^1 đơn/)).toBeVisible();
+  await page.getByRole("link", { name: code }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(code);
+  await expect(page.getByRole("heading", { name: "Lịch sử" })).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+  // Xuất CSV đúng bộ lọc.
+  const csv = await page.request.get(`/quan-tri/don-hang/xuat-csv?tatca=1&q=${code}`);
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  expect(await csv.text()).toContain(code);
+  // Bảng vé đã xuất mở được (đơn e2e chưa xuất vé vì không chạy worker).
+  await page.goto("/quan-tri/ve-xuat?tatca=1");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vé đã xuất");
+  // Mẫu email: có bản xem trước email vé điện tử.
+  await page.goto("/quan-tri/mau-email");
+  await expect(page.getByTitle("Xem trước email")).toBeVisible();
 });
 
 test("link tìm kiếm chia sẻ được và giữ cách sắp xếp", async ({ page }) => {

@@ -128,6 +128,11 @@ async function Order({ params, searchParams }: PageProps<"/ve-may-bay/don/[code]
                 </li>
               ))}
             </ul>
+            {order.status === "ISSUED" && (
+              <a href={`/ve-may-bay/don/${order.code}/mat-ve?t=${encodeURIComponent(token)}`} className="mt-2 inline-block rounded border border-brand px-3 py-1 text-brand">
+                Xem và in vé điện tử
+              </a>
+            )}
           </div>
         )}
       </section>

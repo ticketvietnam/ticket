@@ -26,3 +26,19 @@ const AIRLINES: Record<string, string> = {
 export function airlineName(code: string): string {
   return AIRLINES[code.toUpperCase()] ?? code.toUpperCase();
 }
+
+/**
+ * Trang làm thủ tục trực tuyến của các hãng nội địa (kiểm tra 15/12/2026). Hãng khác: không có link,
+ * email nhắc khách xem trên website của hãng. Hãng đổi đường dẫn thì sửa ở đây.
+ */
+const CHECKIN: Record<string, string> = {
+  VN: "https://www.vietnamairlines.com/vn/vi/travel-information/check-in/online-check-in",
+  BL: "https://www.vietnamairlines.com/vn/vi/travel-information/check-in/online-check-in",
+  VJ: "https://www.vietjetair.com/en/checkin",
+  QH: "https://www.bambooairways.com/vn-en/web-check-in/",
+  VU: "https://www.vietravelairlines.com/",
+};
+
+export function checkinUrl(code: string | null | undefined): string | null {
+  return code ? (CHECKIN[code.toUpperCase()] ?? null) : null;
+}

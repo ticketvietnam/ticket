@@ -1,6 +1,7 @@
 import { appUrl } from "@/lib/app-url";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { getEmailLayout } from "./layout";
 import { renderNoticeEmail, renderOrderEmail, type EmailKind, type Notice } from "./templates";
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -15,11 +16,16 @@ export function orderLink(order: { code: string; accessToken: string | null }): 
   return order.accessToken ? `${appUrl()}/ve-may-bay/don/${order.code}?t=${encodeURIComponent(order.accessToken)}` : null;
 }
 
+/** Trang mặt vé in được (chỉ có khi đơn đã có mã truy cập). */
+export function eticketLink(order: { code: string; accessToken: string | null }): string | null {
+  return order.accessToken ? `${appUrl()}/ve-may-bay/don/${order.code}/mat-ve?t=${encodeURIComponent(order.accessToken)}` : null;
+}
+
 export async function enqueueOrderEmail(tx: Tx, orderId: string, kind: EmailKind): Promise<void> {
   const order = await tx.flightOrder.findUnique({ where: { id: orderId } });
   if (!order) return;
   const link = orderLink(order);
-  const mail = renderOrderEmail(kind, order, link);
+  const mail = renderOrderEmail(kind, order, link, { layout: await getEmailLayout(tx), eticketLink: eticketLink(order) });
   await tx.emailOutbox.createMany({
     data: [{ orderId, kind, to: order.contactEmail, ...mail }],
     skipDuplicates: true,
@@ -30,10 +36,19 @@ export async function enqueueOrderEmail(tx: Tx, orderId: string, kind: EmailKind
  * Xếp email thông báo. key là loại email duy nhất trong đơn, ví dụ "req:<id>:quoted",
  * để mỗi bước của một yêu cầu chỉ gửi một lần.
  */
-export async function enqueueNoticeEmail(tx: Tx, orderId: string, key: string, notice: Notice): Promise<void> {
+export async function enqueueNoticeEmail(
+  tx: Tx,
+  orderId: string,
+  key: string,
+  notice: Notice,
+  opts: { eticket?: boolean } = {},
+): Promise<void> {
   const order = await tx.flightOrder.findUnique({ where: { id: orderId } });
   if (!order) return;
-  const mail = renderNoticeEmail(order, notice, orderLink(order));
+  const mail = renderNoticeEmail(order, notice, orderLink(order), {
+    layout: await getEmailLayout(tx),
+    eticketLink: opts.eticket ? eticketLink(order) : null,
+  });
   await tx.emailOutbox.createMany({
     data: [{ orderId, kind: key, to: order.contactEmail, ...mail }],
     skipDuplicates: true,
