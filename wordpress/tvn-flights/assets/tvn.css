@@ -359,3 +359,9 @@ body.home .content-area{margin-top:0!important}body.home .entry-content-wrap,bod
 @media(max-width:767px){.tvn-hero2{padding:104px 16px 108px}.tvn-hero2-search{margin:-72px 0 0;padding:14px;border-radius:20px}.tvn-trust2{grid-template-columns:1fr}.tvn-rc{grid-template-columns:1fr 1fr}.tvn-dc{grid-template-columns:1fr}.tvn-steps3{grid-template-columns:1fr}.tvn-how{padding:20px}.tvn-sec{margin-top:40px}}
 @media(max-width:420px){.tvn-rc{grid-template-columns:1fr}}
 body.home .site{overflow-x:clip}
+.tvn-home ul.tvn-trust2,.tvn-home ol.tvn-steps3,.tvn-home ul.tvn-rlinks{padding:0!important;list-style:none!important}
+.tvn-home ul.tvn-trust2{margin-left:auto!important;margin-right:auto!important}.tvn-home ol.tvn-steps3,.tvn-home ul.tvn-rlinks{margin:0!important}
+.tvn-sec,.tvn-trust2,.tvn-hero2-search{width:calc(100% - 32px)}
+.tvn-dc-img{aspect-ratio:2/1}.tvn-dc-code{font-size:2rem}
+.tvn-home a *{text-decoration:none!important}
+@media(max-width:767px){.tvn-hero2-search{margin:-72px auto 0}}
