@@ -210,7 +210,7 @@ add_action('plugins_loaded', function () {
             $order->update_meta_data('_tvn_payos_n', $n);
             $order->save();
             try {
-                $d = tvn_payos_create($this->cfg(), $order, $code, home_url('/?wc-api=tvn_payos_return&o=' . $order->get_id()), $order->get_checkout_payment_url());
+                $d = tvn_payos_create($this->cfg(), $order, $code, home_url('/?wc-api=tvn_payos_return&o=' . $order->get_id() . '&k=' . $order->get_order_key()), $order->get_checkout_payment_url());
             } catch (Exception $e) {
                 $order->add_order_note('Tạo link payOS lỗi: ' . $e->getMessage());
                 wc_add_notice('Không tạo được mã thanh toán, vui lòng thử lại hoặc chọn cách khác.', 'error');
@@ -297,7 +297,8 @@ add_action('woocommerce_api_tvn_payos_webhook', function () {
 
 add_action('woocommerce_api_tvn_payos_return', function () {
     $order = wc_get_order(absint($_GET['o'] ?? 0));
-    if (!$order) wp_die('Không tìm thấy đơn.');
+    // Cần khóa đơn: không cho đoán số đơn để mở trang nhận đơn của người khác.
+    if (!$order || !hash_equals($order->get_order_key(), (string) wp_unslash($_GET['k'] ?? ''))) wp_die('Liên kết thanh toán không hợp lệ.', '', ['response' => 404]);
     // Chỉ hiển thị; tiền được ghi nhận qua webhook. Webhook có thể đến sau vài giây.
     wp_safe_redirect($order->get_checkout_order_received_url());
     exit;

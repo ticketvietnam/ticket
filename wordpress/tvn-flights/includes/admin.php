@@ -158,6 +158,11 @@ function tvn_settings_page() {
         <p><a class="button" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=tvn_tp_test'), 'tvn_tp_test')); ?>">Kiểm tra kết nối</a>
             <span class="description">Chỉ đăng nhập lấy token, không tìm hay đặt chỗ. Nhật ký mỗi lệnh gọi: WooCommerce → Trạng thái → Nhật ký, nguồn <code>tvn-tripota</code>.</span></p>
 
+        <h2 id="tvn-preflight">Kiểm tra sẵn sàng chạy thật</h2>
+        <?php $pf = get_transient('tvn_preflight_' . get_current_user_id()); tvn_preflight_table($pf ?: tvn_preflight(false)); ?>
+        <p><a class="button" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=tvn_preflight'), 'tvn_preflight')); ?>">Kiểm tra lại, gồm thử kết nối Tripota</a>
+            <span class="description"><?php echo $pf ? 'Kết quả có thử kết nối (lưu 10 phút).' : 'Chưa thử kết nối mạng.'; ?> Chỉ đăng nhập lấy token, không tìm hay đặt chỗ. Trên máy chủ: <code>wp tvn preflight --network</code>.</span></p>
+
         <h2>Xuất vé và hạn mức</h2>
         <form method="post" action="options.php">
             <?php settings_fields('tvn_flights'); ?>

@@ -44,7 +44,10 @@ add_action('updated_option', function ($name, $old, $new) {
     }
 }, 10, 3);
 foreach (['tvn_issue', 'tvn_recheck', 'tvn_cancel', 'tvn_req_update', 'tvn_invoice_save'] as $a) {
-    add_action('admin_post_' . $a, function () use ($a) { tvn_audit($a, 'đơn #' . absint($_REQUEST['order_id'] ?? 0)); }, 1);
+    add_action('admin_post_' . $a, function () use ($a) {
+        // Chỉ ghi nhật ký thao tác của nhân viên có quyền (khách lạ gọi thẳng URL không làm rác nhật ký).
+        foreach (['tvn_ops', 'tvn_finance', 'tvn_requests', 'tvn_system'] as $c) if (current_user_can($c)) { tvn_audit($a, 'đơn #' . absint($_REQUEST['order_id'] ?? 0)); return; }
+    }, 1);
 }
 
 // ---------------- Số liệu ----------------

@@ -142,6 +142,8 @@ function tvn_tp_local($v) {
 function tvn_tp_public_message($e) {
     if ($e instanceof TVN_Tripota_Error) {
         if ($e->http === null) return 'Không kết nối được hệ thống đặt chỗ, vui lòng thử lại.';
+        // Lỗi phía máy chủ hoặc thông báo kỹ thuật: không đưa nguyên văn cho khách (chi tiết đã ghi nhật ký).
+        if ($e->http >= 500 || preg_match('/tripota|json|http|token|exception|stack/i', $e->getMessage())) return 'Hệ thống đặt chỗ đang bận, vui lòng thử lại sau ít phút.';
         return $e->getMessage();
     }
     return 'Không kết nối được hệ thống đặt chỗ.';
@@ -169,6 +171,10 @@ function tvn_search_flights($q) {
         foreach ($offers as &$o) { $o['mode'] = 'mock'; $o['system'] = 'MOCK'; }
         unset($o);
     } else {
+        // Mỗi IP tối đa 30 lần tìm mới (không tính lần lấy từ bộ nhớ) trong 10 phút, tránh bot làm cạn hạn mức Tripota.
+        if (!(defined('WP_CLI') && WP_CLI) && !current_user_can('manage_woocommerce') && !tvn_rate_ok('search', (int) apply_filters('tvn_search_rate', 30), 10 * MINUTE_IN_SECONDS)) {
+            throw new TVN_Tripota_Error('Bạn đã tìm nhiều lần trong thời gian ngắn, vui lòng thử lại sau ít phút.', 'RATE', 429);
+        }
         foreach (tvn_tp_search_multi($systems, $q) as $system => $r) {
             if ($r instanceof Exception) { $errors[$system] = tvn_tp_public_message($r); continue; }
             foreach (tvn_tp_normalize($r, $q) as $o) $offers[] = $o;

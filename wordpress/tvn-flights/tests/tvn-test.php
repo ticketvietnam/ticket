@@ -122,6 +122,17 @@ $home = do_shortcode('[tvn_home]');
 $t('trang chu 7 khoi, khong nhan ky thuat', str_contains($home, 'FAQPage') && str_contains($home, 'tvn-map-tpl') && !preg_match('/autoIssue|GDS|Tripota|ISO/i', $home));
 $res = tvn_render_results(tvn_mock_search('HAN', 'SGN', wp_date('Y-m-d', time() + 9 * DAY_IN_SECONDS), null, 1, 0, 0), 'mock', ['tu' => 'HAN', 'den' => 'SGN', 'di' => wp_date('Y-m-d', time() + 9 * DAY_IN_SECONDS), 've' => '', 'nl' => 1, 'te' => 0, 'eb' => 0]);
 $t('ket qua co dai ngay, loc, the chuyen', substr_count($res, 'class="tvn-day') >= 4 && str_contains($res, 'data-tvn-results') && str_contains($res, 'tvn-fc"'));
+// bảo mật 0.5.6
+$_SERVER['REMOTE_ADDR'] = '192.0.2.77';
+delete_transient('tvn_rl_tkt_' . md5('192.0.2.77'));
+$rl = [tvn_rate_ok('tkt', 2, 60), tvn_rate_ok('tkt', 2, 60), tvn_rate_ok('tkt', 2, 60)];
+delete_transient('tvn_rl_tkt_' . md5('192.0.2.77'));
+$t('gioi han tan suat theo IP', $rl === [true, true, false]);
+$t('an thong bao ky thuat voi khach', !str_contains(tvn_tp_public_message(new TVN_Tripota_Error('Tripota trả HTTP 503', null, 503)), 'Tripota') && tvn_tp_public_message(new TVN_Tripota_Error('Hết chỗ', null, 400)) === 'Hết chỗ');
+$pf = tvn_preflight(false);
+$names = array_column($pf, 1);
+$t('kiem tra san sang co du nhom', in_array('Đủ hằng cấu hình', $names, true) && in_array('Tự xuất vé sau thanh toán', $names, true) && in_array('Khóa sửa mã trong wp-admin', $names, true));
+$t('tat XML-RPC, chan liet ke user', !apply_filters('xmlrpc_enabled', true) && apply_filters('wp_sitemaps_add_provider', 'x', 'users') === false);
 // dọn dẹp
 foreach ($ids as $id) { $ord = wc_get_order($id); if ($ord) $ord->delete(true); as_unschedule_all_actions('tvn_expire_hold', ['order_id' => $id], 'tvn'); }
 if ($old_rules === null) delete_option('tvn_fee_rules'); else update_option('tvn_fee_rules', $old_rules);

@@ -54,10 +54,12 @@ add_shortcode('tvn_lookup', function () {
     $email = sanitize_email(wp_unslash($_REQUEST['email'] ?? ''));
     $order = null;
     $msg = '';
-    if ($pnr && $email) {
+    if ($pnr && $email && !tvn_rate_ok('lookup', 10, 15 * MINUTE_IN_SECONDS, false)) {
+        $msg = 'Bạn đã tra cứu sai nhiều lần, vui lòng thử lại sau 15 phút.';
+    } elseif ($pnr && $email) {
         $found = wc_get_orders(['limit' => 1, 'meta_key' => '_tvn_pnr', 'meta_value' => $pnr, 'billing_email' => $email]);
         $order = $found[0] ?? null;
-        if (!$order) $msg = 'Không tìm thấy đặt chỗ với mã và email này.';
+        if (!$order) { $msg = 'Không tìm thấy đặt chỗ với mã và email này.'; tvn_rate_ok('lookup', PHP_INT_MAX, 15 * MINUTE_IN_SECONDS); }
         if ($order && ($m = tvn_lookup_handle_request($order))) $msg = $m;
         if ($order && isset($_POST['cancel_hold']) && wp_verify_nonce($_POST['_wpnonce'] ?? '', 'tvn_cancel_' . $order->get_id()) && $order->has_status('pending')) {
             $msg = tvn_cancel_hold($order, 'Khách tự hủy giữ chỗ.') ? 'Đã hủy giữ chỗ.' : 'Chưa hủy được trên hãng, hệ thống sẽ thử lại. Đặt chỗ sẽ không bị thu tiền nếu bạn không thanh toán.';
