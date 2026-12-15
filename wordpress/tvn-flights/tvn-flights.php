@@ -1,8 +1,11 @@
 <?php
 /**
- * Plugin Name: TVN Vé máy bay (bản thử so sánh)
- * Description: Luồng vé máy bay tối thiểu trên WooCommerce: tìm chuyến (dữ liệu mẫu giống mock Tripota), giữ chỗ, thanh toán thử, xuất vé, email, tra cứu, quản trị đơn. Chỉ để so sánh với bản Next.js.
- * Version: 0.1.0
+ * Plugin Name: TicketVietnam – Vé máy bay
+ * Description: Bán vé máy bay trên WooCommerce: tìm chuyến, đặt vé 5 bước, giữ chỗ, thanh toán, xuất vé, email, tra cứu đặt chỗ, bản đồ chặng bay và quản trị đơn. Đang dùng dữ liệu mẫu cho tới khi kết nối Tripota.
+ * Version: 0.2.0
+ * Author: TicketVietnam
+ * Requires at least: 6.5
+ * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  * Text Domain: tvn-flights
  */
