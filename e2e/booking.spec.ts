@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { daysFromNow, E2E_ADMIN } from "./fixtures";
+import { longDate } from "../src/lib/flights/dates";
 
 /**
  * Luồng chính trên dữ liệu mẫu: tìm → chọn → nhập khách → giữ chỗ → thanh toán thử →
@@ -20,8 +21,9 @@ test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấ
   await page.keyboard.press("Enter");
   await expect(from).toHaveValue("Hà Nội (HAN)");
   await expect(to).toHaveValue("TP. Hồ Chí Minh (SGN)");
-  await page.getByLabel("Ngày đi").fill(daysFromNow(21));
-  await page.getByRole("button", { name: "Tìm chuyến" }).click();
+  await page.getByRole("button", { name: /Ngày đi/ }).click();
+  await page.getByRole("button", { name: longDate(daysFromNow(21)), exact: true }).click();
+  await page.getByRole("button", { name: "Tìm chuyến bay" }).click();
 
   await expect(page).toHaveURL(/tu=HAN&den=SGN/);
   await expect(page.getByText(/lựa chọn/)).toBeVisible();
@@ -81,7 +83,57 @@ test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấ
 test("link tìm kiếm chia sẻ được và giữ cách sắp xếp", async ({ page }) => {
   await page.goto(`/ve-may-bay?tu=SGN&den=DAD&di=${daysFromNow(30)}&nl=2&sx=duration`);
   await expect(page.getByText(/lựa chọn/)).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Điểm đi" })).toHaveValue("TP. Hồ Chí Minh (SGN)");
   await expect(page.locator("section select").first()).toHaveValue("duration");
   await expect(page.getByRole("heading", { name: /Đà Nẵng \(DAD\)/ })).toContainText("2 khách");
+  // Có kết quả thì form thu thành thanh tóm tắt; bấm Sửa mở lại form đã điền sẵn.
+  await expect(page.getByRole("combobox", { name: "Điểm đi" })).toBeHidden();
+  await page.getByRole("button", { name: "Sửa" }).click();
+  await expect(page.getByRole("combobox", { name: "Điểm đi" })).toHaveValue("TP. Hồ Chí Minh (SGN)");
+  await expect(page.getByRole("button", { name: /Hành khách/ })).toContainText("2 người lớn");
+});
+
+test.describe("ô tìm trên điện thoại", () => {
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+  test("chọn khứ hồi trên một lịch, chọn khách bằng nút, tìm xong thấy thanh tóm tắt", async ({ page }) => {
+    await page.goto("/ve-may-bay");
+    // Nút tìm nằm trong màn hình đầu, không phải cuộn.
+    await expect(page.getByRole("button", { name: "Tìm chuyến bay" })).toBeInViewport();
+
+    const from = page.getByRole("combobox", { name: "Điểm đi" });
+    await from.click();
+    await from.fill("hcm");
+    await page.getByRole("option", { name: /TP. Hồ Chí Minh/ }).click();
+    const to = page.getByRole("combobox", { name: "Điểm đến" });
+    await to.click();
+    await to.fill("phu quoc");
+    await page.getByRole("option", { name: /Phú Quốc/ }).click();
+
+    await page.getByText("Khứ hồi").click();
+    await page.getByRole("button", { name: /Ngày đi/ }).click();
+    const depart = daysFromNow(5);
+    const back = daysFromNow(9);
+    await page.getByRole("button", { name: longDate(depart), exact: true }).click();
+    // Chọn ngày đi xong, lịch chuyển sang chọn ngày về.
+    await expect(page.getByRole("dialog", { name: "Chọn ngày về" })).toBeVisible();
+    await page.getByRole("button", { name: longDate(back), exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await page.getByRole("button", { name: /Hành khách/ }).click();
+    await page.getByRole("button", { name: "Thêm người lớn" }).click();
+    await page.getByRole("button", { name: "Thêm em bé" }).click();
+    await page.getByRole("button", { name: "Thêm em bé" }).click();
+    // Em bé tối đa bằng số người lớn.
+    await expect(page.getByRole("button", { name: "Thêm em bé" })).toBeDisabled();
+    await page.getByRole("dialog").getByRole("button", { name: "Xong" }).first().click();
+    await expect(page.getByRole("button", { name: /Hành khách/ })).toContainText("2 người lớn, 2 em bé");
+
+    await page.getByRole("button", { name: "Tìm chuyến bay" }).click();
+    await expect(page).toHaveURL(new RegExp(`tu=SGN&den=PQC&di=${depart}&ve=${back}&nl=2&eb=2`));
+    await expect(page.getByText(/lựa chọn/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sửa" })).toBeInViewport();
+    await expect(page.getByText(/· 4 khách$/).first()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow).toBe(false);
+  });
 });

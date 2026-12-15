@@ -4,8 +4,11 @@ import { Logo } from "@/components/site/Logo";
 import { HotlineLink, SiteFooter } from "@/components/site/SiteFooter";
 import { otherSilos, SILOS, type Silo } from "@/lib/silos";
 
-/** Khung chung của một phân hệ: đầu trang riêng, nội dung, dải liên kết nhỏ ở cuối trang. */
-export function SiloShell({ slug, children }: { slug: Silo["slug"]; children: React.ReactNode }) {
+/**
+ * Khung chung của một phân hệ: đầu trang riêng, nội dung, dải liên kết nhỏ ở cuối trang.
+ * `hero`: dải màu thương hiệu dưới đầu trang; phần nội dung đầu tiên (ô tìm) đè lên mép dưới của nó.
+ */
+export function SiloShell({ slug, hero, children }: { slug: Silo["slug"]; hero?: React.ReactNode; children: React.ReactNode }) {
   const silo = SILOS.find((s) => s.slug === slug)!;
   return (
     <>
@@ -24,7 +27,12 @@ export function SiloShell({ slug, children }: { slug: Silo["slug"]; children: Re
           </nav>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+      {hero && (
+        <section className="bg-brand text-white">
+          <div className="mx-auto max-w-5xl px-4 pt-5 pb-14 sm:pt-10 sm:pb-20">{hero}</div>
+        </section>
+      )}
+      <main className={`mx-auto w-full max-w-5xl flex-1 px-4 ${hero ? "-mt-11 pb-8 sm:-mt-14" : "py-8"}`}>{children}</main>
       <SiloFooter current={slug} />
     </>
   );

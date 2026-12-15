@@ -4,7 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AirportInput } from "./AirportInput";
-import { airportLabel } from "@/lib/flights/airports";
+import { DateField } from "./DateField";
+import { PaxField } from "./PaxField";
+import { airportLabel, findAirport } from "@/lib/flights/airports";
+import { shortDate } from "@/lib/flights/dates";
+import { paxShort } from "@/lib/flights/pax";
 import { fromSearchParams, pushRecent, RECENT_KEY, searchKey, toQueryString, validRecent, type SearchQuery } from "@/lib/flights/query";
 import {
   carrierFacets,
@@ -31,6 +35,10 @@ const noSubscribe = () => () => {};
 /** Ngày hôm nay (giờ Việt Nam) chỉ tính trên trình duyệt, để trang vẫn dựng tĩnh. */
 function useTodayVN(): string {
   return useSyncExternalStore(noSubscribe, todayVN, () => "");
+}
+
+function cityName(code: string): string {
+  return findAirport(code)?.city ?? code;
 }
 
 function time(iso: string): string {
@@ -85,6 +93,9 @@ export function FlightSearch() {
 
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [roundTrip, setRoundTrip] = useState(false);
+  // Đang có kết quả trên URL: form thu thành thanh tóm tắt, bấm "Sửa" mới mở lại.
+  const [editing, setEditing] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -177,6 +188,9 @@ export function FlightSearch() {
       chd: form.chd,
       inf: form.inf,
     };
+    if (roundTrip && !q.returnDate) return setError("Chọn ngày về.");
+    setEditing(false);
+    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     // Bấm tìm lại đúng điều kiện cũ: URL không đổi nên tìm trực tiếp.
     if (urlQuery && searchKey(urlQuery) === searchKey(q)) void runSearch(q);
     else go({ ...q, sort });
@@ -187,77 +201,83 @@ export function FlightSearch() {
     if (urlQuery) go({ ...urlQuery, sort: k }, true);
   }
 
-  const input = "w-full rounded border border-black/15 px-3 py-2";
+  const collapsed = !!urlQuery && !editing;
+  const segment = (on: boolean) =>
+    `flex-1 cursor-pointer rounded-lg px-3 py-1.5 text-center has-focus-visible:outline-2 has-focus-visible:outline-brand ${
+      on ? "bg-white font-semibold shadow-sm" : "text-muted"
+    }`;
 
   return (
-    <div className="mt-6">
-      <form onSubmit={onSubmit} className="grid gap-3 rounded-lg border border-black/10 p-4">
-        <div className="flex gap-4 text-sm">
-          <label className="flex items-center gap-1">
-            <input type="radio" checked={!roundTrip} onChange={() => setRoundTrip(false)} /> Một chiều
-          </label>
-          <label className="flex items-center gap-1">
-            <input type="radio" checked={roundTrip} onChange={() => setRoundTrip(true)} /> Khứ hồi
-          </label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr_1fr_1fr] sm:items-end">
-          <AirportInput name="from" label="Điểm đi" value={form.from} onChange={(c) => set("from", c)} placeholder="Hà Nội, HAN..." />
+    <div ref={rootRef} className="scroll-mt-16">
+      {collapsed && urlQuery && (
+        <div className="sticky top-14 z-20 -mx-4 flex items-center justify-between gap-3 bg-brand px-4 py-2.5 text-white shadow sm:mx-0 sm:rounded-xl">
+          <div className="min-w-0">
+            <div className="truncate font-semibold">
+              {cityName(urlQuery.from)} → {cityName(urlQuery.to)}
+            </div>
+            <div className="truncate text-sm text-white/85">
+              {shortDate(urlQuery.departDate)}
+              {urlQuery.returnDate && ` – ${shortDate(urlQuery.returnDate)}`} · {paxShort(urlQuery)}
+            </div>
+          </div>
           <button
             type="button"
-            aria-label="Đổi chiều điểm đi và điểm đến"
-            title="Đổi chiều"
-            onClick={() => setForm((f) => ({ ...f, from: f.to, to: f.from }))}
-            className="-my-3 h-9 w-9 justify-self-end rounded-full border border-black/15 bg-white hover:bg-black/5 sm:my-0 sm:h-10 sm:w-10 sm:justify-self-center"
+            onClick={() => setEditing(true)}
+            className="shrink-0 rounded-lg border border-white/60 px-4 py-2 text-sm font-medium hover:bg-white/10"
           >
-            ⇄
+            Sửa
           </button>
-          <AirportInput name="to" label="Điểm đến" value={form.to} onChange={(c) => set("to", c)} placeholder="TP. Hồ Chí Minh, SGN..." />
-          <label className="text-sm">
-            Ngày đi
-            <input
-              name="departDate"
-              type="date"
-              required
-              min={today || undefined}
-              value={form.departDate || today}
-              onChange={(e) => set("departDate", e.target.value)}
-              className={input}
-            />
-          </label>
-          {roundTrip ? (
-            <label className="text-sm">
-              Ngày về
-              <input
-                name="returnDate"
-                type="date"
-                required
-                min={form.departDate || today || undefined}
-                value={form.returnDate}
-                onChange={(e) => set("returnDate", e.target.value)}
-                className={input}
-              />
-            </label>
-          ) : (
-            <span className="hidden sm:block" />
-          )}
         </div>
-        <div className="grid grid-cols-3 gap-3 sm:w-1/2">
-          <label className="text-sm">
-            Người lớn
-            <input name="adt" type="number" min={1} max={9} value={form.adt} onChange={(e) => set("adt", Number(e.target.value) || 1)} className={input} />
+      )}
+      <form
+        onSubmit={onSubmit}
+        hidden={collapsed}
+        className="grid gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-black/5 sm:p-4"
+        aria-label="Tìm chuyến bay"
+      >
+        <div className="flex gap-1 rounded-xl bg-black/5 p-1 text-sm sm:w-64" role="radiogroup" aria-label="Loại vé">
+          <label className={segment(!roundTrip)}>
+            <input type="radio" name="trip" className="sr-only" checked={!roundTrip} onChange={() => setRoundTrip(false)} />
+            Một chiều
           </label>
-          <label className="text-sm">
-            <span title="Từ 2 đến dưới 12 tuổi">Trẻ em <span className="text-xs text-muted">2–11</span></span>
-            <input name="chd" type="number" min={0} max={8} value={form.chd} onChange={(e) => set("chd", Number(e.target.value) || 0)} className={input} />
-          </label>
-          <label className="text-sm">
-            <span title="Dưới 2 tuổi">Em bé <span className="text-xs text-muted">&lt;2</span></span>
-            <input name="inf" type="number" min={0} max={4} value={form.inf} onChange={(e) => set("inf", Number(e.target.value) || 0)} className={input} />
+          <label className={segment(roundTrip)}>
+            <input type="radio" name="trip" className="sr-only" checked={roundTrip} onChange={() => setRoundTrip(true)} />
+            Khứ hồi
           </label>
         </div>
-        <button disabled={loading} className="rounded bg-brand px-4 py-2 text-white disabled:opacity-60 sm:w-40">
-          {loading ? "Đang tìm..." : "Tìm chuyến"}
-        </button>
+        <div className="grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto]">
+          <div className="relative grid rounded-xl border border-black/15 sm:grid-cols-2">
+            <div className="pr-14 sm:pr-6">
+              <AirportInput compact name="from" label="Điểm đi" value={form.from} onChange={(c) => set("from", c)} placeholder="Thành phố hoặc mã" />
+            </div>
+            <div className="border-t border-black/10 pr-14 sm:border-t-0 sm:border-l sm:pr-0 sm:pl-6">
+              <AirportInput compact name="to" label="Điểm đến" value={form.to} onChange={(c) => set("to", c)} placeholder="Thành phố hoặc mã" />
+            </div>
+            <button
+              type="button"
+              aria-label="Đổi chiều điểm đi và điểm đến"
+              title="Đổi chiều"
+              onClick={() => setForm((f) => ({ ...f, from: f.to, to: f.from }))}
+              className="absolute top-1/2 right-3 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-black/15 bg-white text-brand hover:bg-brand/5 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
+            >
+              <span aria-hidden="true" className="sm:rotate-90">⇅</span>
+            </button>
+          </div>
+          <DateField
+            depart={form.departDate || today}
+            ret={form.returnDate}
+            roundTrip={roundTrip}
+            min={today}
+            onChange={(d) => setForm((f) => ({ ...f, departDate: d.depart, returnDate: d.ret }))}
+          />
+          <PaxField value={{ adt: form.adt, chd: form.chd, inf: form.inf }} onChange={(p) => setForm((f) => ({ ...f, ...p }))} />
+          <button
+            disabled={loading}
+            className="rounded-xl bg-accent px-6 py-3 text-base font-bold text-white hover:bg-accent/90 disabled:opacity-60"
+          >
+            {loading ? "Đang tìm..." : "Tìm chuyến bay"}
+          </button>
+        </div>
         {recent.length > 0 && !result && !loading && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted">Tìm gần đây:</span>
@@ -265,14 +285,22 @@ export function FlightSearch() {
               <button
                 key={searchKey(q)}
                 type="button"
-                onClick={() => go(q)}
-                className="rounded-full border border-black/15 px-3 py-1 hover:border-brand"
+                onClick={() => {
+                  setEditing(false);
+                  go(q);
+                }}
+                className="rounded-full border border-black/15 px-3 py-1.5 hover:border-brand"
               >
                 {q.from} → {q.to} · {dayLabel(q.departDate).slice(0, 5)}
                 {q.returnDate && ` – ${dayLabel(q.returnDate).slice(0, 5)}`}
               </button>
             ))}
           </div>
+        )}
+        {editing && urlQuery && (
+          <button type="button" onClick={() => setEditing(false)} className="justify-self-start text-sm text-muted underline">
+            Đóng, giữ kết quả hiện tại
+          </button>
         )}
       </form>
 
@@ -281,7 +309,7 @@ export function FlightSearch() {
       {result && (
         <section className="mt-6" aria-live="polite">
           {urlQuery && (
-            <h2 className="mb-2 font-semibold">
+            <h2 className="sr-only">
               {airportLabel(urlQuery.from)} → {airportLabel(urlQuery.to)}
               <span className="ml-2 text-sm font-normal text-muted">
                 {dayLabel(urlQuery.departDate)}
