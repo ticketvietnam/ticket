@@ -14,23 +14,9 @@ add_shortcode('tvn_search', function () {
         'eb' => max(0, min(4, (int) ($_GET['eb'] ?? 0))),
     ];
     $q['eb'] = min($q['eb'], $q['nl']);
-    $airport_opts = function ($sel) use ($ap) {
-        $h = '';
-        foreach ($ap as $code => $a) $h .= sprintf('<option value="%s"%s>%s (%s)</option>', esc_attr($code), selected($sel, $code, false), esc_html($a[0]), esc_html($code));
-        return $h;
-    };
-    ob_start(); ?>
-    <form class="tvn-search" method="get" action="<?php echo esc_url(tvn_page_url('tvn_page_search')); ?>">
-        <label>Điểm đi<select name="tu"><?php echo $airport_opts($q['tu']); ?></select></label>
-        <label>Điểm đến<select name="den"><?php echo $airport_opts($q['den']); ?></select></label>
-        <label>Ngày đi<input type="date" name="di" value="<?php echo esc_attr($q['di']); ?>" min="<?php echo esc_attr(wp_date('Y-m-d')); ?>" required></label>
-        <label>Ngày về (tùy chọn)<input type="date" name="ve" value="<?php echo esc_attr($q['ve']); ?>"></label>
-        <label>Người lớn<input type="number" name="nl" min="1" max="9" value="<?php echo (int) $q['nl']; ?>"></label>
-        <label>Trẻ em<input type="number" name="te" min="0" max="8" value="<?php echo (int) $q['te']; ?>"></label>
-        <label>Em bé<input type="number" name="eb" min="0" max="4" value="<?php echo (int) $q['eb']; ?>"></label>
-        <button type="submit" name="tim" value="1">Tìm chuyến bay</button>
-    </form>
-    <?php
+    if (($_GET['loai'] ?? '') === '1') $q['ve'] = '';
+    ob_start();
+    echo tvn_search_form($q);
     if (!empty($_GET['tim'])) {
         $err = '';
         if (!isset($ap[$q['tu']], $ap[$q['den']]) || $q['tu'] === $q['den']) $err = 'Điểm đi và điểm đến không hợp lệ.';

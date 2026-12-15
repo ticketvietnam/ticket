@@ -27,6 +27,7 @@ require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/map.php';
 require_once __DIR__ . '/includes/legal.php';
 require_once __DIR__ . '/includes/ui.php';
+require_once __DIR__ . '/includes/search-ui.php';
 
 // HPOS (bảng đơn hàng mới của WooCommerce).
 add_action('before_woocommerce_init', function () {
