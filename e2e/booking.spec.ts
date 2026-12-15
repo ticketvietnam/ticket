@@ -88,6 +88,9 @@ test("khách đặt vé từ tìm chuyến tới thanh toán, quản trị thấ
   const csv = await page.request.get(`/quan-tri/don-hang/xuat-csv?tatca=1&q=${code}`);
   expect(csv.headers()["content-type"]).toContain("text/csv");
   expect(await csv.text()).toContain(code);
+  // Bảng vé đã xuất mở được (đơn e2e chưa xuất vé vì không chạy worker).
+  await page.goto("/quan-tri/ve-xuat?tatca=1");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vé đã xuất");
 });
 
 test("link tìm kiếm chia sẻ được và giữ cách sắp xếp", async ({ page }) => {
