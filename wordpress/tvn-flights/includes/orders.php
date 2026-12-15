@@ -110,6 +110,7 @@ function tvn_create_hold_order($offer, $contact, $passengers) {
     $at = max(time() + 60, (int) $hold['expires'] - 15 * MINUTE_IN_SECONDS);
     if ($mode !== 'live') $at = max(time() + 60, (int) $hold['expires']);
     as_schedule_single_action($at, 'tvn_expire_hold', ['order_id' => $order->get_id()], 'tvn');
+    if (function_exists('tvn_stat_bump')) tvn_stat_bump('hold');
     return $order;
 }
 

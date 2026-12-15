@@ -59,7 +59,6 @@ function tvn_stat_bump($k, $n = 1) {
     update_option('tvn_stats', $s, false);
 }
 add_action('tvn_after_search', fn() => tvn_stat_bump('search'));
-add_action('woocommerce_new_order', function ($id, $order = null) { $order = $order ?: wc_get_order($id); if ($order && $order->get_meta('_tvn_pnr')) tvn_stat_bump('hold'); }, 20, 2);
 add_action('woocommerce_order_status_processing', function ($id, $order) { if ($order->get_meta('_tvn_pnr')) tvn_stat_bump('paid'); }, 10, 2);
 add_action('woocommerce_order_status_completed', function ($id, $order) { if ($order->get_meta('_tvn_pnr')) tvn_stat_bump('issued'); }, 10, 2);
 
