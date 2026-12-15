@@ -37,20 +37,27 @@ function tvn_map_data(array $origins) {
 }
 
 add_shortcode('tvn_map', function ($atts) {
-    $atts = shortcode_atts(['origins' => 'HAN,SGN,DAD'], $atts);
+    $atts = shortcode_atts(['origins' => 'HAN,SGN,DAD', 'lazy' => ''], $atts);
+    $lazy = (bool) $atts['lazy'];
     $origins = array_values(array_filter(array_map('trim', explode(',', strtoupper($atts['origins']))), fn($c) => isset(tvn_airports()[$c])));
     if (!$origins) return '';
     $base = plugin_dir_url(__DIR__);
     $dir = plugin_dir_path(__DIR__);
-    wp_enqueue_style('tvn-maplibre', $base . 'vendor/maplibre/maplibre-gl.css', [], '5.14.0');
-    wp_enqueue_script('tvn-maplibre', $base . 'vendor/maplibre/maplibre-gl.js', [], '5.14.0', true);
-    wp_enqueue_script('tvn-map', $base . 'assets/tvn-map.js', ['tvn-maplibre'], (string) filemtime($dir . 'assets/tvn-map.js'), true);
+    $css = $base . 'vendor/maplibre/maplibre-gl.css?ver=5.14.0';
+    $lib = $base . 'vendor/maplibre/maplibre-gl.js?ver=5.14.0';
+    $app = $base . 'assets/tvn-map.js?ver=' . filemtime($dir . 'assets/tvn-map.js');
+    // lazy: trang chủ chỉ nạp MapLibre (~1 MB) khi khách bấm "Xem trên bản đồ".
+    if (!$lazy) {
+        wp_enqueue_style('tvn-maplibre', $base . 'vendor/maplibre/maplibre-gl.css', [], '5.14.0');
+        wp_enqueue_script('tvn-maplibre', $base . 'vendor/maplibre/maplibre-gl.js', [], '5.14.0', true);
+        wp_enqueue_script('tvn-map', $base . 'assets/tvn-map.js', ['tvn-maplibre'], (string) filemtime($dir . 'assets/tvn-map.js'), true);
+    }
     $data = tvn_map_data($origins);
     $data['origins'] = $origins;
     $data['style'] = $base . 'assets/travel-style.json?ver=' . filemtime($dir . 'assets/travel-style.json');
     $ap = tvn_airports();
     ob_start(); ?>
-    <div class="tvn-map" data-tvn-map>
+    <div class="tvn-map" data-tvn-map data-css="<?php echo esc_url($css); ?>" data-lib="<?php echo esc_url($lib); ?>" data-app="<?php echo esc_url($app); ?>">
         <div class="tvn-map-panel">
             <div class="tvn-map-origins" role="group" aria-label="Bay từ">
                 <span>Bay từ</span>

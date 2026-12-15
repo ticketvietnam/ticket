@@ -140,8 +140,8 @@ add_filter('body_class', function ($c) {
 });
 
 function tvn_logo($light = false) {
-    $mark = '<svg class="tvn-logo-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="' . ($light ? '#fff' : '#0b57d0') . '"/><path fill="' . ($light ? '#0b57d0' : '#fff') . '" transform="translate(4 4) rotate(45 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>';
-    return $mark . '<span class="tvn-logo-word">Ticket<b>Vietnam</b></span>';
+    // Logo chữ tạm (chờ logo chính thức): "ticket" navy + "vietnam" xanh ngọc.
+    return '<span class="tvn-logo-word">ticket<b>vietnam</b></span>';
 }
 
 function tvn_nav_links() {
@@ -176,9 +176,8 @@ add_action('wp_body_open', function () {
 
 /** Ghi công ảnh hiện ở chân trang. Mỗi mục: [tác giả, giấy phép, url]. */
 function tvn_photo_credits() {
-    return apply_filters('tvn_photo_credits', [
-        ['Ảnh nền: Tobias1984', 'CC BY-SA 3.0', 'https://commons.wikimedia.org/wiki/File:Airplane_wing_sky_and_clouds.jpg'],
-    ]);
+    // Trang chủ không còn dùng ảnh nền; ảnh điểm đến do chủ site tải lên thì khai báo nguồn qua bộ lọc này.
+    return apply_filters('tvn_photo_credits', []);
 }
 
 add_action('wp_footer', function () {
