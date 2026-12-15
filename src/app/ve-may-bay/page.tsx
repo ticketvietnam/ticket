@@ -3,10 +3,14 @@ import { Suspense } from "react";
 import { SiloShell } from "@/components/SiloShell";
 import { FlightSearch } from "@/components/flights/FlightSearch";
 import { PopularRoutes } from "@/components/flights/PopularRoutes";
+import { RouteLinks } from "@/components/flights/RouteLinks";
+import { ROUTES } from "@/lib/flights/routes";
 
 export const metadata: Metadata = {
   title: "Vé máy bay",
   description: "Tìm và đặt vé máy bay nội địa, quốc tế. Giữ chỗ trước, thanh toán VNPay hoặc VietQR, nhận vé điện tử qua email.",
+  // Trang kết quả có điều kiện tìm (?tu=...&den=...) đều quy về trang này, tránh lập chỉ mục trùng.
+  alternates: { canonical: "/ve-may-bay" },
 };
 
 export default function FlightsPage() {
@@ -24,6 +28,7 @@ export default function FlightsPage() {
         <FlightSearch />
       </Suspense>
       <PopularRoutes />
+      <RouteLinks title="Vé máy bay nội địa theo chặng" routes={ROUTES} />
     </SiloShell>
   );
 }

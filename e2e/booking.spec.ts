@@ -176,3 +176,29 @@ test("trang chủ có câu hỏi thường gặp và dữ liệu FAQPage", async
   const ld = await page.locator('script[type="application/ld+json"]').textContent();
   expect(JSON.parse(ld ?? "{}")["@type"]).toBe("FAQPage");
 });
+
+test("trang chặng bay điền sẵn tuyến, tìm chuyển sang trang kết quả", async ({ page }) => {
+  await page.goto("/ve-may-bay/ha-noi-di-da-nang");
+  await expect(page).toHaveTitle(/Vé máy bay Hà Nội đi Đà Nẵng/);
+  // Bản build e2e có SITE_URL khác cổng chạy nên có thể thấy 2 thẻ; mọi thẻ đều phải trỏ về chính trang chặng.
+  const canonicals = await page.locator('link[rel="canonical"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+  expect(canonicals.length).toBeGreaterThan(0);
+  for (const c of canonicals) expect(c).toMatch(/\/ve-may-bay\/ha-noi-di-da-nang$/);
+  const types = await page
+    .locator('script[type="application/ld+json"]')
+    .evaluateAll((els) => els.flatMap((e) => JSON.parse(e.textContent ?? "[]")).map((x: { "@type": string }) => x["@type"]));
+  expect(types).toEqual(expect.arrayContaining(["BreadcrumbList", "FAQPage"]));
+  await expect(page.getByRole("link", { name: "vé máy bay Đà Nẵng đi Hà Nội" })).toBeVisible();
+
+  await page.getByRole("button", { name: /Ngày đi/ }).click();
+  await page.getByRole("button", { name: longDate(daysFromNow(10)), exact: true }).click();
+  await page.getByRole("button", { name: "Tìm chuyến bay" }).click();
+  await expect(page).toHaveURL(new RegExp(`/ve-may-bay\\?tu=HAN&den=DAD&di=${daysFromNow(10)}`));
+  await expect(page.getByText(/lựa chọn/)).toBeVisible();
+});
+
+test("trang vé máy bay liên kết tới các chặng", async ({ page }) => {
+  await page.goto("/ve-may-bay");
+  await page.getByRole("link", { name: "Hà Nội đi Phú Quốc" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vé máy bay Hà Nội đi Phú Quốc");
+});
