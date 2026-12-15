@@ -13,12 +13,15 @@ export function AirportInput({
   value,
   onChange,
   placeholder,
+  compact = false,
 }: {
   name: string;
   label: string;
   value: string;
   onChange: (code: string) => void;
   placeholder?: string;
+  /** Nằm trong khối Từ/Đến có viền chung: bỏ viền riêng. */
+  compact?: boolean;
 }) {
   const id = useId();
   const [text, setText] = useState<string | null>(null);
@@ -44,54 +47,70 @@ export function AirportInput({
   }
 
   return (
-    <div className="relative text-sm">
-      <label htmlFor={`${id}-in`}>{label}</label>
-      <input type="hidden" name={name} value={value} />
-      <input
-        id={`${id}-in`}
-        role="combobox"
-        aria-expanded={open}
-        aria-controls={`${id}-list`}
-        aria-autocomplete="list"
-        aria-activedescendant={open && options[active] ? `${id}-${options[active].code}` : undefined}
-        autoComplete="off"
-        required
-        value={shown}
-        placeholder={placeholder}
-        onFocus={(e) => {
-          e.currentTarget.select();
-          setActive(0);
-          setOpen(true);
-        }}
-        onChange={(e) => {
-          setText(e.target.value);
-          setActive(0);
-          setOpen(true);
-        }}
-        onBlur={commitTyped}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
+    <div
+      className={`relative text-sm ${open ? "max-sm:fixed max-sm:inset-0 max-sm:z-50 max-sm:overflow-y-auto max-sm:bg-white max-sm:p-4" : ""}`}
+    >
+      {open && (
+        <div className="mb-3 flex items-center justify-between sm:hidden">
+          <span className="text-base font-semibold">Chọn {label.toLowerCase()}</span>
+          <button type="button" className="rounded px-2 py-1 text-brand" onClick={() => setOpen(false)}>
+            Đóng
+          </button>
+        </div>
+      )}
+      <label
+        htmlFor={`${id}-in`}
+        className={`block cursor-text rounded-xl border bg-white px-3 py-2 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 ${compact ? "border-transparent" : "border-black/15"}`}
+      >
+        <span className="block text-xs text-muted">{label}</span>
+        <input type="hidden" name={name} value={value} />
+        <input
+          id={`${id}-in`}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${id}-list`}
+          aria-autocomplete="list"
+          aria-activedescendant={open && options[active] ? `${id}-${options[active].code}` : undefined}
+          autoComplete="off"
+          required
+          value={shown}
+          placeholder={placeholder}
+          onFocus={(e) => {
+            e.currentTarget.select();
+            setActive(0);
             setOpen(true);
-            setActive((i) => Math.min(i + 1, options.length - 1));
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setActive((i) => Math.max(i - 1, 0));
-          } else if (e.key === "Enter" && open && options[active]) {
-            e.preventDefault();
-            choose(options[active].code);
-          } else if (e.key === "Escape") {
-            setText(null);
-            setOpen(false);
-          }
-        }}
-        className="w-full rounded border border-black/15 px-3 py-2"
-      />
+          }}
+          onChange={(e) => {
+            setText(e.target.value);
+            setActive(0);
+            setOpen(true);
+          }}
+          onBlur={commitTyped}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              setActive((i) => Math.min(i + 1, options.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive((i) => Math.max(i - 1, 0));
+            } else if (e.key === "Enter" && open && options[active]) {
+              e.preventDefault();
+              choose(options[active].code);
+            } else if (e.key === "Escape") {
+              setText(null);
+              setOpen(false);
+            }
+          }}
+          className="w-full bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-black/40"
+        />
+      </label>
       {open && options.length > 0 && (
         <ul
           id={`${id}-list`}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-72 w-full min-w-64 overflow-auto rounded border border-black/15 bg-white shadow-lg"
+          aria-label={text ? "Gợi ý" : "Điểm phổ biến"}
+          className="z-30 mt-1 w-full overflow-auto bg-white sm:absolute sm:max-h-80 sm:min-w-72 sm:rounded-xl sm:border sm:border-black/15 sm:shadow-lg"
         >
           {options.map((a, i) => (
             <li
@@ -105,7 +124,7 @@ export function AirportInput({
                 choose(a.code);
               }}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 ${i === active ? "bg-brand/10" : ""}`}
+              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 max-sm:border-b max-sm:border-black/5 ${i === active ? "bg-brand/10" : ""}`}
             >
               <span>
                 <span className="font-medium">{a.city}</span>
