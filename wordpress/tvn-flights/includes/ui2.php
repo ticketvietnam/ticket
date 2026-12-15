@@ -67,6 +67,8 @@ add_action('tvn_ui_upgrade', function () {
 
     // Trang mặc định không dùng: chuyển nháp. Trang WooCommerce: tên tiếng Việt.
     if (($p = get_page_by_path('sample-page')) && $p->post_status === 'publish') wp_update_post(['ID' => $p->ID, 'post_status' => 'draft']);
+    // Bài mẫu "Hello world!" của WordPress: chuyển nháp để không lọt vào sơ đồ trang.
+    if (($p = get_page_by_path('hello-world', OBJECT, 'post')) && $p->post_status === 'publish' && $p->post_title === 'Hello world!') wp_update_post(['ID' => $p->ID, 'post_status' => 'draft']);
     $names = ['woocommerce_cart_page_id' => 'Giỏ hàng', 'woocommerce_checkout_page_id' => 'Thanh toán', 'woocommerce_myaccount_page_id' => 'Tài khoản', 'woocommerce_shop_page_id' => 'Cửa hàng'];
     foreach ($names as $opt => $title) {
         $id = (int) get_option($opt);
@@ -142,5 +144,6 @@ add_action('wp_head', function () {
 
 add_filter('pre_get_document_title', function ($t) {
     if (is_front_page()) return 'Vé máy bay nội địa: giữ chỗ trước, thanh toán sau | TicketVietnam';
+    if (is_404()) return 'Không tìm thấy trang – ' . get_bloginfo('name');
     return $t;
 });

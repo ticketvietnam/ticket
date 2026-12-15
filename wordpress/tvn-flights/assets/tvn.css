@@ -678,3 +678,13 @@ body.tvn-app .page-hero-section h1.entry-title{font-size:var(--tvn-fs-page)}
 }
 @media(min-width:861px){.tvn-fc:has(.tvn-fc-more[open]) .tvn-fc-buy{justify-content:flex-start;padding-top:20px}}
 @media(max-width:359px){.tvn-sx-dates{grid-template-columns:1fr}}
+/* 0.6.0: thẻ chuyến desktop gọn, "Chi tiết" cùng hàng với nhãn hành lý (đủ 3 chuyến ở 1440×900) */
+@media(min-width:1024px){.tvn-fc-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+.tvn-fc-main>.tvn-cl{grid-column:1/-1}
+.tvn-fc-main>.tvn-cl-tags{grid-column:1}
+.tvn-fc-main>.tvn-fc-more:not([open]){grid-column:2;grid-row:2;border-top:0;padding-top:0}
+.tvn-fc-main>.tvn-fc-more[open]{grid-column:1/-1}}
+/* 0.6.0: viền focus thống nhất (thắng kiểu mặc định của theme), nền tối dùng viền trắng */
+body.tvn-chrome a:focus-visible,body.tvn-chrome button:focus-visible,body.tvn-chrome summary:focus-visible,body.tvn-chrome input:focus-visible,body.tvn-chrome select:focus-visible,body.tvn-chrome textarea:focus-visible,body.tvn-chrome [tabindex]:focus-visible{outline:3px solid var(--tvn-primary)!important;outline-offset:2px!important}
+body.tvn-chrome .tvn-hero2 :is(h1,p) a:focus-visible{outline-color:#fff!important}
+@media(max-width:1023px){.tvn-fc-buy .tvn-btn,[data-sorts] button,.tvn-filt-tg,.tvn-hd-lookup{min-height:44px}}
