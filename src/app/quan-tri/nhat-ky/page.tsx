@@ -28,7 +28,7 @@ export default function AuditPage(props: PageProps<"/quan-tri/nhat-ky">) {
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
 
 async function Log({ searchParams }: { searchParams: PageProps<"/quan-tri/nhat-ky">["searchParams"] }) {
-  await requireAdmin();
+  await requireAdmin({ can: "system" });
   const sp = await searchParams;
   const action = one(sp.action);
   const actor = one(sp.actor);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { can, ROLE_LABEL, type Capability } from "@/lib/admin/roles";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { FLAG_INFO, FLAGS } from "@/lib/flags";
@@ -11,21 +12,41 @@ import { TodayPanel } from "./TodayPanel";
 
 export const metadata: Metadata = { title: "Quản trị", robots: { index: false } };
 
-export default function AdminPage() {
+export default function AdminPage(props: PageProps<"/quan-tri">) {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
       <h1 className="text-2xl font-semibold">Quản trị</h1>
       <Suspense fallback={<p className="mt-6 text-muted">Đang tải...</p>}>
-        <AdminPanel />
+        <AdminPanel searchParams={props.searchParams} />
       </Suspense>
     </main>
   );
 }
 
+/** Mục menu; mục có can chỉ hiện với vai trò có quyền đó (trang cũng tự chặn). */
+const MENU: { href: string; label: string; can?: Capability }[] = [
+  { href: "/quan-tri/so-lieu", label: "Số liệu", can: "finance" },
+  { href: "/quan-tri/don-hang", label: "Đơn vé máy bay" },
+  { href: "/quan-tri/ve-xuat", label: "Vé đã xuất", can: "finance" },
+  { href: "/quan-tri/yeu-cau", label: "Đổi/hoàn vé" },
+  { href: "/quan-tri/phi-dich-vu", label: "Phí dịch vụ", can: "finance" },
+  { href: "/quan-tri/hoa-don", label: "Hóa đơn", can: "finance" },
+  { href: "/quan-tri/doi-soat", label: "Đối soát", can: "finance" },
+  { href: "/quan-tri/hop-thu", label: "Hộp thư", can: "system" },
+  { href: "/quan-tri/du-lieu-mau", label: "Dữ liệu mẫu", can: "system" },
+  { href: "/quan-tri/doanh-nghiep", label: "Doanh nghiệp", can: "system" },
+  { href: "/quan-tri/mau-email", label: "Mẫu email", can: "system" },
+  { href: "/quan-tri/tai-khoan", label: "Tài khoản" },
+  { href: "/quan-tri/nhat-ky", label: "Nhật ký", can: "system" },
+  { href: "/quan-tri/doi-mat-khau", label: "Đổi mật khẩu" },
+];
+
 const fmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 
-async function AdminPanel() {
+async function AdminPanel({ searchParams }: { searchParams: PageProps<"/quan-tri">["searchParams"] }) {
   const admin = await requireAdmin();
+  const denied = (await searchParams).quyen === "0";
+  const system = can(admin, "system");
   const [rows, logs] = await Promise.all([
     db().featureFlag.findMany(),
     db().tripotaCallLog.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
@@ -37,31 +58,29 @@ async function AdminPanel() {
 
   return (
     <>
-      <div className="mt-2 flex items-center justify-between text-sm text-muted">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
         <span>
-          {admin.email} ({admin.role === "owner" ? "chủ" : "quản trị"}) · Tripota: {tripotaMode() === "live" ? "LIVE" : "dữ liệu mẫu"}
+          {admin.email} ({ROLE_LABEL[admin.role].toLowerCase()}) · Tripota: {tripotaMode() === "live" ? "LIVE" : "dữ liệu mẫu"}
         </span>
-        <Link href="/quan-tri/so-lieu" className="ml-auto mr-4 underline">Số liệu</Link>
-        <Link href="/quan-tri/don-hang" className="mr-4 underline">Đơn vé máy bay</Link>
-        <Link href="/quan-tri/ve-xuat" className="mr-4 underline">Vé đã xuất</Link>
-        <Link href="/quan-tri/yeu-cau" className="mr-4 underline">Đổi/hoàn vé</Link>
-        <Link href="/quan-tri/phi-dich-vu" className="mr-4 underline">Phí dịch vụ</Link>
-        <Link href="/quan-tri/hoa-don" className="mr-4 underline">Hóa đơn</Link>
-        <Link href="/quan-tri/doi-soat" className="mr-4 underline">Đối soát</Link>
-        <Link href="/quan-tri/hop-thu" className="mr-4 underline">Hộp thư</Link>
-        <Link href="/quan-tri/du-lieu-mau" className="mr-4 underline">Dữ liệu mẫu</Link>
-        <Link href="/quan-tri/doanh-nghiep" className="mr-4 underline">Doanh nghiệp</Link>
-        <Link href="/quan-tri/mau-email" className="mr-4 underline">Mẫu email</Link>
-        <Link href="/quan-tri/tai-khoan" className="mr-4 underline">Tài khoản</Link>
-        <Link href="/quan-tri/nhat-ky" className="mr-4 underline">Nhật ký</Link>
-        <Link href="/quan-tri/doi-mat-khau" className="mr-4 underline">Đổi mật khẩu</Link>
         <form action={logout}>
           <button className="underline">Đăng xuất</button>
         </form>
       </div>
+      <nav aria-label="Trang quản trị" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {MENU.filter((m) => !m.can || can(admin, m.can)).map((m) => (
+          <Link key={m.href} href={m.href} className="whitespace-nowrap underline">{m.label}</Link>
+        ))}
+      </nav>
 
-      <TodayPanel />
+      {denied && (
+        <p className="mt-3 rounded bg-amber-50 p-2 text-sm text-amber-800" role="status">
+          Tài khoản {ROLE_LABEL[admin.role]} không mở được trang hoặc thao tác vừa rồi. Cần quyền khác thì nhờ tài khoản Chủ đổi ở trang Tài khoản.
+        </p>
+      )}
+      <TodayPanel finance={can(admin, "finance")} />
 
+      {system && (
+      <>
       <h2 className="mt-8 font-semibold">Công tắc</h2>
       <ul className="mt-3 divide-y divide-black/10 rounded-lg border border-black/10">
         {Object.values(FLAGS).map((key) => {
@@ -139,6 +158,8 @@ async function AdminPanel() {
             ))}
           </tbody>
         </table>
+      )}
+      </>
       )}
     </>
   );

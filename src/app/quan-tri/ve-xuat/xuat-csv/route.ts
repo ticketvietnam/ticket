@@ -1,3 +1,4 @@
+import { can } from "@/lib/admin/roles";
 import { currentAdmin } from "@/lib/auth";
 import { csvLine } from "@/lib/admin/order-query";
 import { PAX_LABEL } from "@/lib/admin/ticket-rows";
@@ -12,6 +13,7 @@ const fmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "s
 export async function GET(request: Request) {
   const admin = await currentAdmin();
   if (!admin || admin.mustChangePassword) return new Response("Cần đăng nhập quản trị.", { status: 401 });
+  if (!can(admin, "finance")) return new Response("Không đủ quyền xuất dữ liệu.", { status: 403 });
   const sp = Object.fromEntries(new URL(request.url).searchParams);
   const { rows } = await loadTickets(sp);
   await audit({ actor: admin.email, action: "ticket.export", detail: { ...sp, rows: rows.length }, ip: clientIp(request.headers) });

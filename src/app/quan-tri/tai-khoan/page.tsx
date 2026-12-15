@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { requireAdmin } from "@/lib/auth";
-import { ROLE_LABEL, type Role } from "@/lib/admin/accounts";
+import { ROLE_HINT, ROLE_LABEL, ROLES, toRole } from "@/lib/admin/roles";
 import { db } from "@/lib/db";
 import { createAccountAction, resetPasswordAction, setDisabledAction, setRoleAction } from "./actions";
 
@@ -52,8 +52,9 @@ async function Panel() {
         <label>
           Quyền
           <select name="role" defaultValue="admin" className={`block ${box}`}>
-            <option value="admin">Quản trị (không thao tác tiền)</option>
-            <option value="owner">Chủ (toàn quyền)</option>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>{ROLE_LABEL[r]} ({ROLE_HINT[r]})</option>
+            ))}
           </select>
         </label>
         <button className="rounded bg-brand px-3 py-1.5 text-white">Tạo</button>
@@ -77,7 +78,7 @@ async function Panel() {
           <tbody>
             {users.map((u) => {
               const self = u.id === admin.id;
-              const role = (u.role === "owner" ? "owner" : "admin") as Role;
+              const role = toRole(u.role);
               return (
                 <tr key={u.id} className={`border-t border-black/10 align-top ${u.disabledAt ? "text-muted" : ""}`}>
                   <td className="py-2">
@@ -95,10 +96,15 @@ async function Panel() {
                       <Link href="/quan-tri/doi-mat-khau" className="text-xs underline">Đổi mật khẩu</Link>
                     ) : (
                       <>
-                        <ActionForm action={setRoleAction} confirm={`Đổi quyền ${u.email}?`}>
+                        <ActionForm action={setRoleAction} confirm={`Đổi quyền ${u.email}?`} className="flex gap-1">
                           <input type="hidden" name="id" value={u.id} />
-                          <input type="hidden" name="role" value={role === "owner" ? "admin" : "owner"} />
-                          <button className={btn}>{role === "owner" ? "Hạ xuống Quản trị" : "Nâng lên Chủ"}</button>
+                          <label className="sr-only" htmlFor={`role-${u.id}`}>Quyền của {u.email}</label>
+                          <select id={`role-${u.id}`} name="role" defaultValue={role} className="rounded border border-black/15 px-1 text-xs">
+                            {ROLES.map((r) => (
+                              <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+                            ))}
+                          </select>
+                          <button className={btn}>Đổi quyền</button>
                         </ActionForm>
                         <ActionForm action={setDisabledAction} confirm={u.disabledAt ? undefined : `Khóa ${u.email}? Mọi phiên đăng nhập bị thoát.`}>
                           <input type="hidden" name="id" value={u.id} />

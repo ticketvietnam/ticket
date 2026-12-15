@@ -25,7 +25,7 @@ export default function BusinessAdminPage() {
 }
 
 async function BusinessForm() {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ can: "system" });
   const info = await getBusinessInfo();
   const missing = missingBusinessFields(info);
   const owner = admin.role === "owner";

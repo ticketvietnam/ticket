@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { can } from "@/lib/admin/roles";
 import { requireAdmin } from "@/lib/auth";
 import {
   AfterSalesError,
@@ -38,9 +39,16 @@ async function owner() {
   return admin;
 }
 
+/** Người xử lý yêu cầu (Chủ, Quản trị, CSKH). Báo lỗi bằng chữ vì chạy trong run(). */
+async function handler() {
+  const admin = await requireAdmin();
+  if (!can(admin, "requests")) throw new AfterSalesError("Tài khoản của bạn chỉ được xem, không xử lý yêu cầu.");
+  return admin;
+}
+
 export async function adminQuote(_: FormState, form: FormData): Promise<FormState> {
   return run(async () => {
-    const admin = await requireAdmin();
+    const admin = await handler();
     const amount = await quoteRequest(
       String(form.get("id")),
       { airlineAmount: money(form, "airlineAmount"), airlineFee: money(form, "airlineFee"), serviceFee: money(form, "serviceFee") },
@@ -54,7 +62,7 @@ export async function adminQuote(_: FormState, form: FormData): Promise<FormStat
 
 export async function adminReject(_: FormState, form: FormData): Promise<FormState> {
   return run(async () => {
-    const admin = await requireAdmin();
+    const admin = await handler();
     await rejectRequest(String(form.get("id")), String(form.get("note") ?? ""), admin.email);
     await audit({ actor: admin.email, action: "request.reject", target: String(form.get("id")) });
     return "Đã từ chối và báo khách.";
@@ -63,7 +71,7 @@ export async function adminReject(_: FormState, form: FormData): Promise<FormSta
 
 export async function adminComplete(_: FormState, form: FormData): Promise<FormState> {
   return run(async () => {
-    const admin = await requireAdmin();
+    const admin = await handler();
     await completeRequest(String(form.get("id")), String(form.get("note") ?? ""), admin.email);
     await audit({ actor: admin.email, action: "request.complete", target: String(form.get("id")) });
     return "Đã hoàn tất và báo khách.";

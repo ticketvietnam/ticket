@@ -29,7 +29,7 @@ export default function OutboxPage(props: PageProps<"/quan-tri/hop-thu">) {
 }
 
 async function Outbox({ searchParams }: PageProps<"/quan-tri/hop-thu">) {
-  await requireAdmin();
+  await requireAdmin({ can: "system" });
   const sp = await searchParams;
   const selectedId = typeof sp.id === "string" ? sp.id : null;
   const [emails, alerts] = await Promise.all([

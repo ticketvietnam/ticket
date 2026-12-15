@@ -12,6 +12,7 @@ import { AUDIT_LABEL } from "@/lib/ops/audit";
 import type { FlightOffer, Ticket } from "@/lib/tripota/types";
 import { resendEmail } from "../../actions";
 import { OrderActions } from "../OrderActions";
+import { can } from "@/lib/admin/roles";
 
 export const metadata: Metadata = { title: "Chi tiết đơn", robots: { index: false } };
 
@@ -47,6 +48,8 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
 async function Detail({ params }: { params: PageProps<"/quan-tri/don-hang/[code]">["params"] }) {
   const admin = await requireAdmin();
   const owner = admin.role === "owner";
+  const ops = can(admin, "ops");
+  const finance = can(admin, "finance");
   const { code } = await params;
   const o = await db().flightOrder.findUnique({
     where: { code: code.toUpperCase() },
@@ -96,7 +99,7 @@ async function Detail({ params }: { params: PageProps<"/quan-tri/don-hang/[code]
       </div>
       {o.lastError && <p className="mt-2 rounded bg-red-50 p-2 text-sm text-red-800">{o.lastError}</p>}
       <div className="mt-3 flex flex-wrap gap-3 text-sm">
-        <OrderActions o={o} owner={owner} />
+        <OrderActions o={o} owner={owner} ops={ops} />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
@@ -150,11 +153,15 @@ async function Detail({ params }: { params: PageProps<"/quan-tri/don-hang/[code]
           <section className={card}>
             <h2 className="font-semibold">Tiền</h2>
             <dl className="mt-2 text-sm">
-              <Row k="Giá nhập">{o.netAmount === null ? "–" : vnd.format(o.netAmount)}</Row>
-              <Row k="Phí dịch vụ">
-                {vnd.format(o.serviceFee)}
-                {fee?.name && <span className="block text-xs text-muted">{fee.name}</span>}
-              </Row>
+              {finance && (
+                <>
+                  <Row k="Giá nhập">{o.netAmount === null ? "–" : vnd.format(o.netAmount)}</Row>
+                  <Row k="Phí dịch vụ">
+                    {vnd.format(o.serviceFee)}
+                    {fee?.name && <span className="block text-xs text-muted">{fee.name}</span>}
+                  </Row>
+                </>
+              )}
               <Row k="Tổng khách trả"><strong>{vnd.format(o.totalAmount)}</strong></Row>
               <Row k="Đã thu">{o.paidAmount === null ? "–" : `${vnd.format(o.paidAmount)} · ${when(o.paidAt)}`}</Row>
               <Row k="Đã hoàn">{vnd.format(o.refundedAmount)}</Row>

@@ -51,7 +51,7 @@ export async function logout(): Promise<void> {
 }
 
 export async function setFlag(form: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ can: "system" });
   const key = String(form.get("key") ?? "");
   const enabled = form.get("enabled") === "true";
   if (!isFlagKey(key)) return;
@@ -66,7 +66,7 @@ export async function setFlag(form: FormData): Promise<void> {
 }
 
 export async function cancelOrder(form: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ can: "ops" });
   const id = String(form.get("id") ?? "");
   try {
     await cancelHold(id, "CANCELLED");
@@ -78,7 +78,7 @@ export async function cancelOrder(form: FormData): Promise<void> {
 }
 
 export async function refreshOrder(form: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin({ can: "ops" });
   const id = String(form.get("id") ?? "");
   try {
     await refreshHold(id);
@@ -93,7 +93,7 @@ export async function refreshOrder(form: FormData): Promise<void> {
 
 /** Đóng đơn kẹt ở bước giữ chỗ sau khi nhân viên đã kiểm tra trên Tripota (không có chỗ, hoặc đã hủy tay). */
 export async function closeStuckOrder(form: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ can: "ops" });
   const id = String(form.get("id") ?? "");
   if (await closeStuckHold(id, admin.email)) await audit({ actor: admin.email, action: "order.close_stuck", target: id });
   revalidatePath("/quan-tri/don-hang", "layout");

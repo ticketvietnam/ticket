@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import type { FlightOffer } from "@/lib/tripota/types";
 import { resendEmail } from "../actions";
 import { OrderActions } from "./OrderActions";
+import { can } from "@/lib/admin/roles";
 
 export const metadata: Metadata = { title: "Đơn vé máy bay", robots: { index: false } };
 
@@ -77,6 +78,8 @@ function Filters({ f }: { f: OrderFilter }) {
 async function OrderList({ searchParams }: { searchParams: PageProps<"/quan-tri/don-hang">["searchParams"] }) {
   const admin = await requireAdmin();
   const owner = admin.role === "owner";
+  const ops = can(admin, "ops");
+  const finance = can(admin, "finance");
   const f = parseOrderFilter(await searchParams);
   const where = orderWhere(f);
   const [total, sums, orders] = await Promise.all([
@@ -98,9 +101,10 @@ async function OrderList({ searchParams }: { searchParams: PageProps<"/quan-tri/
       <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
         <span>
           <strong>{total.toLocaleString("vi-VN")}</strong> đơn · tổng {vnd.format(sums._sum.totalAmount ?? 0)} · đã thu{" "}
-          {vnd.format(sums._sum.paidAmount ?? 0)} · phí DV {vnd.format(sums._sum.serviceFee ?? 0)}
+          {vnd.format(sums._sum.paidAmount ?? 0)}
+          {finance && ` · phí DV ${vnd.format(sums._sum.serviceFee ?? 0)}`}
         </span>
-        {total > 0 && (
+        {total > 0 && finance && (
           <a href={`/quan-tri/don-hang/xuat-csv${filterQuery(f)}`} className="ml-auto rounded border border-brand px-3 py-1 text-brand">
             Xuất CSV (Excel)
           </a>
@@ -109,7 +113,7 @@ async function OrderList({ searchParams }: { searchParams: PageProps<"/quan-tri/
       {orders.length === 0 ? (
         <p className="mt-6 text-muted">Không có đơn nào khớp bộ lọc.</p>
       ) : (
-        <OrderTable orders={orders} owner={owner} />
+        <OrderTable orders={orders} owner={owner} ops={ops} finance={finance} />
       )}
       {pages > 1 && (
         <nav aria-label="Phân trang" className="mt-4 flex items-center gap-3 text-sm">
@@ -126,7 +130,7 @@ type Row = Prisma.FlightOrderGetPayload<{
   include: { emails: { select: { id: true; kind: true; status: true; lastError: true; sentAt: true } } };
 }>;
 
-function OrderTable({ orders, owner }: { orders: Row[]; owner: boolean }) {
+function OrderTable({ orders, owner, ops, finance }: { orders: Row[]; owner: boolean; ops: boolean; finance: boolean }) {
   return (
     <table className="mt-4 w-full text-left text-sm">
       <thead className="text-muted">
@@ -176,7 +180,7 @@ function OrderTable({ orders, owner }: { orders: Row[]; owner: boolean }) {
               </td>
               <td>
                 {vnd.format(o.totalAmount)}
-                {o.serviceFee > 0 && <div className="text-xs text-muted">phí DV {vnd.format(o.serviceFee)}</div>}
+                {finance && o.serviceFee > 0 && <div className="text-xs text-muted">phí DV {vnd.format(o.serviceFee)}</div>}
                 {o.refundedAmount > 0 && <div className="text-xs text-muted">đã hoàn {vnd.format(o.refundedAmount)}</div>}
               </td>
               <td>
@@ -201,7 +205,7 @@ function OrderTable({ orders, owner }: { orders: Row[]; owner: boolean }) {
                 ))}
               </td>
               <td className="whitespace-nowrap">
-                <OrderActions o={o} owner={owner} />
+                <OrderActions o={o} owner={owner} ops={ops} />
               </td>
             </tr>
           );

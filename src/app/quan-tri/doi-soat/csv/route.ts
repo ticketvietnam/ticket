@@ -1,10 +1,13 @@
 import { connection } from "next/server";
+import { can } from "@/lib/admin/roles";
 import { currentAdmin } from "@/lib/auth";
 import { dayRangeVN, paymentsOfDay, toCsv } from "@/lib/ops/reconcile";
 
 export async function GET(req: Request): Promise<Response> {
   await connection();
-  if (!(await currentAdmin())) return new Response("Chưa đăng nhập", { status: 401 });
+  const admin = await currentAdmin();
+  if (!admin || admin.mustChangePassword) return new Response("Chưa đăng nhập", { status: 401 });
+  if (!can(admin, "finance")) return new Response("Không đủ quyền.", { status: 403 });
   const day = new URL(req.url).searchParams.get("d") ?? "";
   try {
     dayRangeVN(day);

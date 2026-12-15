@@ -6,8 +6,9 @@ import type { Admin } from "@/lib/auth";
 
 export class AccountError extends Error {}
 
-export type Role = "owner" | "admin";
-export const ROLE_LABEL: Record<Role, string> = { owner: "Chủ", admin: "Quản trị" };
+import { ROLES, type Role } from "./roles";
+
+export { ROLE_LABEL, type Role } from "./roles";
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** Mật khẩu tạm 16 ký tự, chỉ hiện một lần cho chủ; người nhận buộc đổi khi đăng nhập. */
@@ -35,7 +36,7 @@ export async function createAccount(actor: Admin, emailRaw: string, role: Role, 
   requireOwner(actor);
   const email = emailRaw.trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw new AccountError("Email không hợp lệ.");
-  if (role !== "owner" && role !== "admin") throw new AccountError("Quyền không hợp lệ.");
+  if (!ROLES.includes(role)) throw new AccountError("Quyền không hợp lệ.");
   if (await db().adminUser.findUnique({ where: { email } })) throw new AccountError("Email này đã có tài khoản.");
   const password = tempPassword();
   const user = await db().adminUser.create({
@@ -54,7 +55,7 @@ async function target(actor: Admin, id: string) {
 }
 
 export async function setRole(actor: Admin, id: string, role: Role, ip?: string) {
-  if (role !== "owner" && role !== "admin") throw new AccountError("Quyền không hợp lệ.");
+  if (!ROLES.includes(role)) throw new AccountError("Quyền không hợp lệ.");
   const user = await target(actor, id);
   if (user.role === role) return;
   if (user.role === "owner" && !user.disabledAt && (await activeOwners()) <= 1) {

@@ -52,7 +52,7 @@ function statsLink(r: StatsRange, internal: boolean, angle: Angle) {
 }
 
 async function Stats({ searchParams }: { searchParams: PageProps<"/quan-tri/so-lieu">["searchParams"] }) {
-  await requireAdmin();
+  await requireAdmin({ can: "finance" });
   const sp = await searchParams;
   const range = parseRange(sp);
   const internal = sp.noibo === "1";
