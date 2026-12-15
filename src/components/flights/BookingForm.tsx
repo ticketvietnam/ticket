@@ -110,7 +110,7 @@ export function BookingForm() {
   if (!checked) {
     return error ? (
       <p role="alert" className="mt-6 rounded bg-red-50 p-3 text-red-700">
-        {error} <a href="/ve-may-bay" className="underline">Tìm lại</a>
+        {error} <Link href="/ve-may-bay" className="underline">Tìm lại</Link>
       </p>
     ) : (
       <p className="mt-6 text-muted">Đang kiểm tra giá với hãng...</p>

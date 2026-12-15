@@ -69,9 +69,9 @@ function saveRecent(q: SearchInput) {
 
 /**
  * Ô tìm chuyến và kết quả. `resultsPath`: trang hiện kết quả; đặt ở trang khác (vd. trang chủ)
- * thì chỉ hiện ô tìm, bấm tìm sẽ chuyển sang trang đó.
+ * thì chỉ hiện ô tìm, bấm tìm sẽ chuyển sang trang đó. `initial`: điền sẵn điểm đi/đến (trang chặng bay).
  */
-export function FlightSearch({ resultsPath }: { resultsPath?: string } = {}) {
+export function FlightSearch({ resultsPath, initial }: { resultsPath?: string; initial?: { from: string; to: string } } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -82,7 +82,7 @@ export function FlightSearch({ resultsPath }: { resultsPath?: string } = {}) {
     [params, onResultsPage],
   );
 
-  const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [form, setForm] = useState<Form>(() => ({ ...EMPTY_FORM, ...initial }));
   const [roundTrip, setRoundTrip] = useState(false);
   // Đang có kết quả trên URL: form thu thành thanh tóm tắt, bấm "Sửa" mới mở lại.
   const [editing, setEditing] = useState(false);

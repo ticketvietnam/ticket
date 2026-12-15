@@ -4,6 +4,7 @@ test.describe("trang công khai", () => {
   for (const [path, heading] of [
     ["/", /Đặt vé máy bay/],
     ["/ve-may-bay", /Vé máy bay/],
+    ["/ve-may-bay/ha-noi-di-tp-ho-chi-minh", "Vé máy bay Hà Nội đi TP. Hồ Chí Minh"],
     ["/du-thuyen", /Du thuyền/],
     ["/tham-quan", /Vé tham quan/],
     ["/tra-cuu-don", /Tra cứu/],
@@ -23,6 +24,11 @@ test.describe("trang công khai", () => {
     const res = await page.goto("/khong-co-trang-nay");
     expect(res?.status()).toBe(404);
     await expect(page.getByRole("link", { name: "Tìm vé máy bay" })).toBeVisible();
+  });
+
+  test("chặng bay không có trong danh mục trả 404", async ({ page }) => {
+    const res = await page.goto("/ve-may-bay/ha-noi-di-sao-hoa");
+    expect(res?.status()).toBe(404);
   });
 
   test("tên miền tạm gửi noindex và header bảo mật", async ({ request }) => {
