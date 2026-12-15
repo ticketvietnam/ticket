@@ -114,6 +114,14 @@ $st = get_option('tvn_stats', [])[wp_date('Y-m-d')] ?? [];
 $t('so lieu dem tim/giu/xuat', ($st['search'] ?? 0) > 0 && ($st['hold'] ?? 0) > 0 && ($st['issued'] ?? 0) > 0, wp_json_encode($st));
 tvn_install_roles();
 $t('vai tro Ke toan, CSKH', get_role('tvn_accountant') && get_role('tvn_support') && get_role('administrator')->has_cap('tvn_system'));
+// giao diện 0.5.x
+$t('40 trang chang, slug giong ban Next', count(tvn_routes()) === 40 && tvn_route_slug('HAN', 'SGN') === 'ha-noi-di-tp-ho-chi-minh' && tvn_route_slug('SGN', 'VDO') === 'tp-ho-chi-minh-di-quang-ninh');
+$rp = tvn_route_page(['HAN', 'DAD', 'ha-noi-di-da-nang']);
+$t('trang chang co FAQ JSON-LD va o tim', str_contains($rp, 'FAQPage') && str_contains($rp, 'data-tvn-search') && str_contains($rp, 'Đà Nẵng'));
+$home = do_shortcode('[tvn_home]');
+$t('trang chu 7 khoi, khong nhan ky thuat', str_contains($home, 'FAQPage') && str_contains($home, 'tvn-map-tpl') && !preg_match('/autoIssue|GDS|Tripota|ISO/i', $home));
+$res = tvn_render_results(tvn_mock_search('HAN', 'SGN', wp_date('Y-m-d', time() + 9 * DAY_IN_SECONDS), null, 1, 0, 0), 'mock', ['tu' => 'HAN', 'den' => 'SGN', 'di' => wp_date('Y-m-d', time() + 9 * DAY_IN_SECONDS), 've' => '', 'nl' => 1, 'te' => 0, 'eb' => 0]);
+$t('ket qua co dai ngay, loc, the chuyen', substr_count($res, 'class="tvn-day') >= 4 && str_contains($res, 'data-tvn-results') && str_contains($res, 'tvn-fc"'));
 // dọn dẹp
 foreach ($ids as $id) { $ord = wc_get_order($id); if ($ord) $ord->delete(true); as_unschedule_all_actions('tvn_expire_hold', ['order_id' => $id], 'tvn'); }
 if ($old_rules === null) delete_option('tvn_fee_rules'); else update_option('tvn_fee_rules', $old_rules);

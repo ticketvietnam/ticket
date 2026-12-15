@@ -399,7 +399,7 @@ body.home .site{overflow-x:clip}
 .tvn-cl{display:grid;grid-template-columns:200px 1fr;gap:8px 20px;align-items:center}
 .tvn-cl+.tvn-cl{padding-top:14px;border-top:1px dashed var(--tvn-line)}
 .tvn-cl-dir{grid-column:1/-1;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--tvn-muted)}
-.tvn-cl-al{display:flex;align-items:center;gap:10px}.tvn-cl-al b{display:block;font-size:.9375rem}.tvn-cl-al span{display:block;font-size:.8125rem;color:var(--tvn-muted)}
+.tvn-cl-al{display:flex;align-items:center;gap:10px}.tvn-cl-al b{display:block;font-size:.9375rem}.tvn-cl-al div span{display:block;font-size:.8125rem;color:var(--tvn-muted)}
 .tvn-cl-t{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}
 .tvn-cl-p b{display:block;font-size:1.375rem;line-height:1.1;letter-spacing:-.02em}.tvn-cl-p span{font-size:.8125rem;color:var(--tvn-muted);font-weight:600}.tvn-cl-p.is-end{text-align:right}
 .tvn-cl-line{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.75rem;color:var(--tvn-muted)}
@@ -425,3 +425,27 @@ body.home .site{overflow-x:clip}
 .tvn-hold p{grid-column:1/-1;margin:4px 0 0;font-size:.9375rem}
 .tvn-hold.is-low{background:#fff7ed;border-color:#fed7aa}.tvn-hold.is-low b,.tvn-hold.is-low .tvn-i{color:var(--tvn-warn)}
 .tvn-hold.is-over{background:#fef2f2;border-color:#fecaca}.tvn-hold.is-over b{color:var(--tvn-error);font-size:1.25rem}
+/* Trang ứng dụng: tiêu đề Kadence gọn, nội dung không đóng khung */
+body.tvn-app{background:var(--tvn-subtle)}
+body.tvn-app .page-hero-section{background:transparent!important;min-height:0}
+body.tvn-app .page-hero-section .entry-header{min-height:0!important;padding:24px 0 0!important;text-align:left!important;justify-content:flex-start!important}
+body.tvn-app .page-hero-section h1.entry-title{font-size:1.5rem;letter-spacing:-.02em;color:var(--tvn-ink)}
+body.tvn-app .page-hero-section .hero-section-overlay{display:none}
+body.tvn-app .content-area{margin-top:12px!important}
+body.tvn-app .entry.content-bg{background:transparent;box-shadow:none}
+body.tvn-app .entry-content-wrap{padding:0!important}
+/* ===== Trang chặng, 404 (0.5.5) ===== */
+.tvn-crumb{font-size:.875rem;color:var(--tvn-muted);margin:0 0 4px}.tvn-crumb a{color:var(--tvn-primary);text-decoration:none}.tvn-crumb a:hover{text-decoration:underline}
+.tvn-route-sub{margin:0 0 16px;color:var(--tvn-muted)}
+.tvn-sec2{margin:40px 0 0}.tvn-sec2 h2{font-size:1.375rem;letter-spacing:-.02em;margin:0 0 12px;color:var(--tvn-ink)}
+.tvn-facts2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 24px;margin:0 0 12px}
+.tvn-facts2 div{padding:12px 16px;background:#fff;border:1px solid var(--tvn-line);border-radius:12px}
+.tvn-facts2 dt{font-size:.8125rem;color:var(--tvn-muted)}.tvn-facts2 dd{margin:2px 0 0;font-weight:600}
+.tvn-prose{max-width:75ch;color:var(--tvn-muted)}.tvn-prose a{color:var(--tvn-primary)}
+.tvn-sec2 .tvn-rlinks,.tvn-404 .tvn-rlinks{list-style:none!important;padding:0!important;margin:0!important}
+.tvn-404{max-width:1000px;margin:48px auto 64px;padding:0 16px;font-family:var(--tvn-font)}
+.tvn-404-code{margin:0;font-size:clamp(4rem,12vw,7rem);font-weight:700;line-height:1;letter-spacing:-.04em;color:var(--tvn-tint);-webkit-text-stroke:2px var(--tvn-primary)}
+.tvn-404 h1{font-size:clamp(1.5rem,3vw,2rem);margin:8px 0;color:var(--tvn-ink)}
+.tvn-404>p{color:var(--tvn-muted);margin:0 0 24px}.tvn-404 a{color:var(--tvn-primary)}
+.tvn-404 h2{font-size:1.25rem;margin:40px 0 12px}
+@media(max-width:600px){.tvn-facts2{grid-template-columns:1fr}}

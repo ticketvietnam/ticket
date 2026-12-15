@@ -117,15 +117,32 @@ function tvn_eticket_html($order, $show_price = false) {
     $biz = get_option('blogname');
     ob_start(); ?>
 <!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vé điện tử <?php echo esc_html($order->get_meta('_tvn_pnr')); ?></title>
-<style>body{font:14px/1.5 system-ui,sans-serif;color:#202124;max-width:800px;margin:24px auto;padding:0 16px}h1{font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0b57d0;padding-bottom:12px}.pnr{font-size:28px;font-weight:700;letter-spacing:2px}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #dadce0;padding:8px;text-align:left;vertical-align:top}th{background:#f8fafc}.muted{color:#5f6368;font-size:12px}.btn{display:inline-block;margin:12px 0;padding:8px 16px;border-radius:999px;background:#0b57d0;color:#fff;text-decoration:none}@media print{.btn{display:none}body{margin:0}}</style></head><body>
-<div class="top"><div><h1><?php echo esc_html($biz); ?> · Vé điện tử</h1><div class="muted">Trạng thái: <?php echo esc_html($order->has_status('completed') ? 'Đã xuất vé' : 'Chưa xuất vé (chưa dùng để lên máy bay)'); ?></div></div>
-<div style="text-align:right"><div class="muted">Mã đặt chỗ</div><div class="pnr"><?php echo esc_html($order->get_meta('_tvn_pnr')); ?></div></div></div>
-<h2>Hành trình</h2><table><tr><th>Chuyến</th><th>Khởi hành</th><th>Đến</th><th>Hạng / hành lý</th></tr>
+<style>
+body{font:14px/1.55 'Be Vietnam Pro',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#f8fafc;margin:0;padding:24px 16px}
+.t{max-width:820px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;background:#163a6b;color:#fff}
+.logo{font-size:22px;font-weight:700;letter-spacing:-.03em}.logo b{color:#5eead4}
+.hd small{display:block;opacity:.8;font-size:12px}
+.pnr{text-align:right}.pnr b{display:block;font-size:30px;letter-spacing:3px;line-height:1.1}
+.st{padding:10px 24px;font-weight:600;font-size:13px}.st.ok{background:#ecfdf5;color:#0f766e}.st.no{background:#fff7ed;color:#b45309}
+.bd{padding:8px 24px 24px}h2{font-size:15px;margin:20px 0 8px;color:#163a6b;text-transform:uppercase;letter-spacing:.05em}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;padding:10px 8px;text-align:left;vertical-align:top}th{font-size:12px;color:#64748b;font-weight:600}
+.big{font-size:18px;font-weight:700}.muted{color:#64748b;font-size:12px}
+.ft{padding:16px 24px;border-top:1px dashed #cbd5e1;font-size:12px;color:#64748b}
+.btn{display:inline-block;margin:16px 0 0;padding:10px 22px;border-radius:999px;background:#163a6b;color:#fff;text-decoration:none;font-weight:600}
+@media print{body{background:#fff;padding:0}.t{border:0}.btn{display:none}.hd{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><div class="t">
+<div class="hd"><div><div class="logo">ticket<b>vietnam</b></div><small>Vé điện tử · E-ticket</small></div>
+<div class="pnr"><small>Mã đặt chỗ</small><b><?php echo esc_html($order->get_meta('_tvn_pnr')); ?></b></div></div>
+<?php $issued = $order->has_status('completed'); ?>
+<div class="st <?php echo $issued ? 'ok' : 'no'; ?>"><?php echo esc_html($issued ? 'Đã xuất vé' : 'Chưa xuất vé, chưa dùng để lên máy bay'); ?></div>
+<div class="bd">
+<h2>Hành trình</h2><table><tr><th>Chuyến</th><th>Khởi hành</th><th>Đến</th><th>Hạng vé, hành lý</th></tr>
 <?php foreach ((array) ($offer['legs'] ?? []) as $leg): $c = tvn_checkin_url($leg['carrier']); ?>
 <tr><td><strong><?php echo esc_html($leg['flight']); ?></strong><br><span class="muted"><?php echo esc_html($al[$leg['carrier']] ?? $leg['carrier']); ?></span></td>
-<td><?php echo esc_html(substr($leg['start'], 11, 5) . ' ' . date('d/m/Y', strtotime($leg['start']))); ?><br><?php echo esc_html(($ap[$leg['from']][0] ?? $leg['from']) . ' (' . $leg['from'] . ')'); ?></td>
-<td><?php echo esc_html(substr($leg['end'], 11, 5) . ' ' . date('d/m/Y', strtotime($leg['end']))); ?><br><?php echo esc_html(($ap[$leg['to']][0] ?? $leg['to']) . ' (' . $leg['to'] . ')'); ?></td>
-<td>Hạng <?php echo esc_html($leg['class']); ?><br>Xách tay <?php echo esc_html($leg['hand'] ?: 'theo hãng'); ?>, ký gửi <?php echo esc_html($leg['checked'] ?: 'không'); ?><?php if ($c): ?><br><a href="<?php echo esc_url($c); ?>">Làm thủ tục trực tuyến</a><?php endif; ?></td></tr>
+<td><span class="big"><?php echo esc_html(substr($leg['start'], 11, 5)); ?></span> <?php echo esc_html(date('d/m/Y', strtotime($leg['start']))); ?><br><?php echo esc_html(($ap[$leg['from']][0] ?? $leg['from']) . ' (' . $leg['from'] . ')'); ?></td>
+<td><span class="big"><?php echo esc_html(substr($leg['end'], 11, 5)); ?></span> <?php echo esc_html(date('d/m/Y', strtotime($leg['end']))); ?><br><?php echo esc_html(($ap[$leg['to']][0] ?? $leg['to']) . ' (' . $leg['to'] . ')'); ?></td>
+<td><?php echo esc_html(tvn_cabin_label($leg['class']) . ' (hạng ' . $leg['class'] . ')'); ?><br>Xách tay <?php echo esc_html($leg['hand'] ?: 'theo hãng'); ?>, ký gửi <?php echo esc_html($leg['checked'] ?: 'không'); ?><?php if ($c): ?><br><a href="<?php echo esc_url($c); ?>">Làm thủ tục trực tuyến</a><?php endif; ?></td></tr>
 <?php endforeach; ?></table>
 <h2>Hành khách</h2><table><tr><th>Họ tên</th><th>Loại</th><th>Số vé</th></tr>
 <?php foreach ((array) ($order->get_meta('_tvn_passengers') ?: []) as $p): ?>
@@ -134,7 +151,9 @@ function tvn_eticket_html($order, $show_price = false) {
 <?php if ($show_price): ?><p>Tổng thanh toán: <strong><?php echo esc_html(tvn_money($order->get_total())); ?></strong> (gồm phí dịch vụ <?php echo esc_html(tvn_money($order->get_meta('_tvn_service_fee'))); ?>)</p><?php endif; ?>
 <p class="muted">Mang giấy tờ tùy thân khớp tên trên vé. Có mặt tại sân bay trước giờ bay ít nhất 90 phút (nội địa) hoặc 3 giờ (quốc tế). Giờ ghi trên vé là giờ địa phương.</p>
 <a class="btn" href="javascript:print()">In vé</a>
-</body></html>
+</div>
+<div class="ft"><?php echo esc_html(tvn_business('legal_name') ?: $biz); ?><?php foreach (['phone' => 'Hotline', 'email' => 'Email'] as $k => $lb) if (tvn_business($k)) echo ' · ' . esc_html($lb . ': ' . tvn_business($k)); ?></div>
+</div></body></html>
     <?php return ob_get_clean();
 }
 

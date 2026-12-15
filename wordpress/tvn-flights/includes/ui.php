@@ -136,6 +136,8 @@ function tvn_chrome_on() { return get_option('tvn_site_chrome', 'yes') === 'yes'
 add_filter('body_class', function ($c) {
     if (tvn_chrome_on()) $c[] = 'tvn-chrome';
     if (is_front_page()) $c[] = 'tvn-front';
+    // Trang ứng dụng (tìm, đặt vé, tra cứu, chặng): tiêu đề gọn, nội dung không đóng khung.
+    if (is_singular() && preg_match('/\[tvn_(search|book|lookup)/', (string) get_post_field('post_content', get_queried_object_id()))) $c[] = 'tvn-app';
     return $c;
 });
 
@@ -239,3 +241,15 @@ function tvn_ui_upgrade() {
     }
     do_action('tvn_ui_upgrade');
 }
+
+/** Màu email WooCommerce theo bộ màu navy (chạy một lần; sau đó chủ site tự chỉnh trong WooCommerce → Cài đặt → Email). */
+add_action('tvn_ui_upgrade', function () {
+    if (get_option('tvn_email_branded')) return;
+    update_option('woocommerce_email_base_color', '#163a6b');
+    update_option('woocommerce_email_background_color', '#f8fafc');
+    update_option('woocommerce_email_body_background_color', '#ffffff');
+    update_option('woocommerce_email_text_color', '#0f172a');
+    update_option('woocommerce_email_footer_text_color', '#64748b');
+    update_option('woocommerce_email_footer_text', '{site_title} · Vé máy bay nội địa, giữ chỗ trước, thanh toán sau');
+    update_option('tvn_email_branded', 1);
+});

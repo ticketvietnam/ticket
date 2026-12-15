@@ -3,6 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 /** [tvn_search]: ô tìm + kết quả (tải lại trang, không JS). */
 add_shortcode('tvn_search', function () {
+    if (empty($_GET['tim']) && ($route = tvn_current_route())) return tvn_route_page($route);
     $ap = tvn_airports();
     $q = [
         'tu' => strtoupper(sanitize_text_field($_GET['tu'] ?? 'HAN')),
