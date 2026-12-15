@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiloShell } from "@/components/SiloShell";
 import { FlightSearch } from "@/components/flights/FlightSearch";
+import { SearchSkeleton } from "@/components/flights/SearchSkeleton";
 import { RouteLinks } from "@/components/flights/RouteLinks";
 import {
   distanceKm,
@@ -64,7 +65,7 @@ export default async function RoutePage({ params }: PageProps<"/ve-may-bay/[chan
         </>
       }
     >
-      <Suspense fallback={<div className="h-56 animate-pulse rounded-2xl bg-white shadow-lg ring-1 ring-black/5" />}>
+      <Suspense fallback={<SearchSkeleton />}>
         <FlightSearch resultsPath="/ve-may-bay" initial={{ from: r.from.code, to: r.to.code }} />
       </Suspense>
 

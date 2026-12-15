@@ -24,8 +24,10 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /perf/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /smoke/ },
+    // Ngân sách tốc độ: điện thoại, CPU và mạng bị làm chậm (xem e2e/perf.spec.ts).
+    { name: "perf", use: { ...devices["Pixel 7"] }, testMatch: /perf/ },
   ],
   webServer: {
     command: "node e2e/serve.mjs",

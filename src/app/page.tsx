@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { FlightSearch } from "@/components/flights/FlightSearch";
+import { SearchSkeleton } from "@/components/flights/SearchSkeleton";
 import { PopularRoutes } from "@/components/flights/PopularRoutes";
 import { Logo } from "@/components/site/Logo";
 import { HotlineLink, SiteFooter } from "@/components/site/SiteFooter";
@@ -46,7 +47,7 @@ export default function Home() {
         </section>
 
         <div className="mx-auto -mt-11 max-w-5xl px-4 sm:-mt-14">
-          <Suspense fallback={<div className="h-56 animate-pulse rounded-2xl bg-white shadow-lg ring-1 ring-black/5" />}>
+          <Suspense fallback={<SearchSkeleton />}>
             <FlightSearch resultsPath="/ve-may-bay" />
           </Suspense>
         </div>
