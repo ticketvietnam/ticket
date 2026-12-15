@@ -324,7 +324,7 @@ function tvn_booking_html($order) {
         <?php endif; ?>
         <ul>
             <?php foreach ((array) ($offer['legs'] ?? []) as $leg): ?>
-                <li><?php echo esc_html(tvn_leg_label($leg)); ?> · hạng <?php echo esc_html($leg['class']); ?> · xách tay <?php echo esc_html($leg['hand']); ?><?php echo $leg['checked'] ? ' · ký gửi ' . esc_html($leg['checked']) : ''; ?></li>
+                <li><?php echo esc_html(tvn_leg_label($leg) . ' · ' . tvn_cabin_label($leg['class']) . ' (hạng ' . $leg['class'] . ')'); ?> · xách tay <?php echo esc_html($leg['hand']); ?><?php echo $leg['checked'] ? ' · ký gửi ' . esc_html($leg['checked']) : ''; ?></li>
             <?php endforeach; ?>
         </ul>
         <table cellpadding="6" style="border-collapse:collapse;width:100%">

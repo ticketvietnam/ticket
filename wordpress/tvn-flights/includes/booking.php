@@ -262,7 +262,7 @@ function tvn_summary($d, $current) {
                     <span class="tvn-muted"><?php echo count($o['legs']) > 1 ? ($k ? 'Chiều về' : 'Chiều đi') . ' · ' : ''; ?><?php echo esc_html(tvn_vi_date(strtotime($leg['start']))); ?></span>
                     <strong><?php echo esc_html(substr($leg['start'], 11, 5) . ' ' . $leg['from'] . ' → ' . substr($leg['end'], 11, 5) . ' ' . $leg['to']); ?></strong>
                     <span><?php echo esc_html(($al[$leg['carrier']] ?? $leg['carrier']) . ' · ' . $leg['flight'] . ' · ' . tvn_hm($leg['duration']) . ' · ' . (empty($leg['stops']) ? 'bay thẳng' : (int) $leg['stops'] . ' điểm dừng')); ?></span>
-                    <span class="tvn-muted">Hạng <?php echo esc_html($leg['class']); ?> · xách tay <?php echo esc_html($leg['hand']); ?> · <?php echo $leg['checked'] ? 'ký gửi ' . esc_html($leg['checked']) : 'không ký gửi'; ?> · <?php echo $leg['no_refund'] ? 'không hoàn' : 'hoàn có phí'; ?></span>
+                    <span class="tvn-muted"><?php echo esc_html(tvn_cabin_label($leg['class'])); ?> · xách tay <?php echo esc_html($leg['hand']); ?> · <?php echo $leg['checked'] ? 'ký gửi ' . esc_html($leg['checked']) : 'không ký gửi'; ?> · <?php echo $leg['no_refund'] ? 'không hoàn' : 'hoàn có phí'; ?></span>
                 </div>
             <?php endforeach; ?>
         </section>
@@ -393,7 +393,7 @@ add_shortcode('tvn_book', function () {
                 <?php endif; ?>
                 <div class="tvn-card">
                     <div class="tvn-summary-head"><h3>Hành trình</h3><a href="<?php echo esc_url(tvn_offer_search_url($o)); ?>" data-tvn-discard>Đổi chuyến</a></div>
-                    <?php foreach ($o['legs'] as $leg): ?><p><?php echo esc_html(tvn_leg_label($leg)); ?> · hạng <?php echo esc_html($leg['class']); ?></p><?php endforeach; ?>
+                    <?php foreach ($o['legs'] as $leg): ?><p><?php echo esc_html(tvn_leg_label($leg) . ' · ' . tvn_cabin_label($leg['class'])); ?></p><?php endforeach; ?>
                 </div>
                 <div class="tvn-card">
                     <div class="tvn-summary-head"><h3>Hành khách (<?php echo count($d['pax']); ?>)</h3><a href="<?php echo esc_url(tvn_step_url($d, 'hanh-khach')); ?>">Sửa hành khách</a></div>
@@ -425,7 +425,14 @@ add_shortcode('tvn_book', function () {
                     <p class="tvn-muted">Mã đặt chỗ</p>
                     <p class="tvn-pnr"><?php echo esc_html($order->get_meta('_tvn_pnr')); ?></p>
                     <?php if ($pending): ?>
-                        <p>Thanh toán trước <strong><?php echo esc_html(wp_date('H:i, d/m/Y', tvn_pay_deadline($order))); ?></strong>. Quá hạn, chỗ sẽ tự hủy.</p>
+                        <?php $dl = tvn_pay_deadline($order); ?>
+                        <div class="tvn-hold" data-tvn-deadline="<?php echo (int) $dl; ?>" role="timer" aria-live="off">
+                            <?php echo tvn_icon('timer', 22); ?>
+                            <div><span>Giữ chỗ còn</span><b data-left><?php echo esc_html(gmdate('H:i:s', max(0, $dl - time()))); ?></b></div>
+                            <p>Thanh toán trước <strong><?php echo esc_html(wp_date('H:i, d/m/Y', $dl)); ?></strong>. Quá hạn, chỗ sẽ tự hủy.</p>
+                        </div>
+                        <script>(function(){var b=document.querySelector('[data-tvn-deadline]');if(!b)return;var end=+b.dataset.tvnDeadline*1000,o=b.querySelector('[data-left]');function p(n){return(n<10?'0':'')+n}
+                        function t(){var s=Math.max(0,Math.floor((end-Date.now())/1000));o.textContent=p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60);b.classList.toggle('is-low',s<1800);if(!s){b.classList.add('is-over');o.textContent='Đã hết hạn';return}setTimeout(t,1000)}t();})();</script>
                         <div class="tvn-total tvn-total-lg"><span>Cần thanh toán</span><strong><?php echo esc_html(tvn_money($order->get_total())); ?></strong></div>
                         <p><a class="tvn-btn" href="<?php echo esc_url($order->get_checkout_payment_url()); ?>">Thanh toán ngay</a></p>
                     <?php elseif ($order->has_status(['processing', 'completed'])): ?>
