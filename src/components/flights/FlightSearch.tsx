@@ -1,30 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AirportInput } from "./AirportInput";
+import { FlightResults, type Result } from "./FlightResults";
 import { DateField } from "./DateField";
 import { PaxField } from "./PaxField";
-import { airportLabel, findAirport } from "@/lib/flights/airports";
+import { findAirport } from "@/lib/flights/airports";
 import { shortDate } from "@/lib/flights/dates";
 import { paxShort } from "@/lib/flights/pax";
 import { fromSearchParams, pushRecent, RECENT_KEY, searchKey, toQueryString, validRecent, type SearchQuery } from "@/lib/flights/query";
-import {
-  carrierFacets,
-  EMPTY_FILTER,
-  filterOffers,
-  SORT_LABEL,
-  sortOffers,
-  TIME_SLOTS,
-  type ResultFilter,
-  type SortKey,
-} from "@/lib/flights/results";
-import type { FlightOffer, SearchInput } from "@/lib/tripota/types";
+import { EMPTY_FILTER, type ResultFilter, type SortKey } from "@/lib/flights/results";
+import type { SearchInput } from "@/lib/tripota/types";
 
-type Result = { mode: "live" | "mock"; offers: FlightOffer[]; errors: { system: string; message: string }[] };
 
-const vnd = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 
 function todayVN(): string {
   return new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
@@ -41,19 +30,12 @@ function cityName(code: string): string {
   return findAirport(code)?.city ?? code;
 }
 
-function time(iso: string): string {
-  return iso.slice(11, 16);
-}
 
 function dayLabel(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${y}`;
 }
 
-function duration(min: number | null): string {
-  if (!min) return "";
-  return `${Math.floor(min / 60)}g${String(min % 60).padStart(2, "0")}`;
-}
 
 type Form = { from: string; to: string; departDate: string; returnDate: string; adt: number; chd: number; inf: number };
 
@@ -102,10 +84,6 @@ export function FlightSearch() {
   const [filter, setFilter] = useState<ResultFilter>(EMPTY_FILTER);
   const [sort, setSortState] = useState<SortKey>("price");
   const lastKey = useRef<string | null>(null);
-  const facets = useMemo(() => carrierFacets(result?.offers ?? []), [result]);
-  const shown = useMemo(() => sortOffers(filterOffers(result?.offers ?? [], filter), sort), [result, filter, sort]);
-  const toggle = (key: "carriers" | "slots", value: string) =>
-    setFilter((f) => ({ ...f, [key]: f[key].includes(value) ? f[key].filter((v) => v !== value) : [...f[key], value] }));
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const today = useTodayVN();
@@ -306,112 +284,18 @@ export function FlightSearch() {
 
       {error && <p role="alert" className="mt-4 rounded bg-red-50 p-3 text-red-700">{error}</p>}
 
-      {result && (
-        <section className="mt-6" aria-live="polite">
-          {urlQuery && (
-            <h2 className="sr-only">
-              {airportLabel(urlQuery.from)} → {airportLabel(urlQuery.to)}
-              <span className="ml-2 text-sm font-normal text-muted">
-                {dayLabel(urlQuery.departDate)}
-                {urlQuery.returnDate && ` – ${dayLabel(urlQuery.returnDate)}`} · {urlQuery.adt + urlQuery.chd + urlQuery.inf} khách
-              </span>
-            </h2>
-          )}
-          {result.mode === "mock" && (
-            <p className="mb-3 rounded bg-amber-50 p-2 text-sm text-amber-800">
-              Đang hiển thị dữ liệu mẫu (chưa nối Tripota thật).
-            </p>
-          )}
-          {result.errors.map((e) => (
-            <p key={e.system} className="mb-2 text-sm text-muted">
-              Hệ {e.system}: {e.message}
-            </p>
-          ))}
-          {result.offers.length > 0 && (
-            <div className="mb-4 grid gap-2 rounded-lg border border-black/10 p-3 text-sm" aria-label="Lọc và sắp xếp">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <label className="flex items-center gap-1">
-                  Sắp xếp
-                  <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="rounded border border-black/15 px-2 py-1">
-                    {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
-                      <option key={k} value={k}>
-                        {SORT_LABEL[k]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={filter.nonstop} onChange={(e) => setFilter((f) => ({ ...f, nonstop: e.target.checked }))} />
-                  Chỉ bay thẳng
-                </label>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span className="text-muted">Hãng:</span>
-                {facets.map((c) => (
-                  <label key={c.code} className="flex items-center gap-1">
-                    <input type="checkbox" checked={filter.carriers.includes(c.code)} onChange={() => toggle("carriers", c.code)} />
-                    {c.code} <span className="text-muted">từ {vnd.format(c.minPrice)}</span>
-                  </label>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span className="text-muted">Giờ đi:</span>
-                {TIME_SLOTS.map((t) => (
-                  <label key={t.id} className="flex items-center gap-1">
-                    <input type="checkbox" checked={filter.slots.includes(t.id)} onChange={() => toggle("slots", t.id)} />
-                    {t.label}
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-          <p className="mb-3 text-sm text-muted">
-            {shown.length === result.offers.length
-              ? `${result.offers.length} lựa chọn.`
-              : `${shown.length}/${result.offers.length} lựa chọn khớp bộ lọc.`}{" "}
-            {shown.length === 0 && result.offers.length > 0 && (
-              <button type="button" onClick={() => setFilter(EMPTY_FILTER)} className="underline">
-                Bỏ lọc
-              </button>
-            )}
-          </p>
-          <ul className="grid gap-3">
-            {shown.map((o) => (
-              <li key={o.id} className="rounded-lg border border-black/10 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="grid gap-2">
-                    {o.journeys.map((j) => (
-                      <div key={j.leg} className="text-sm">
-                        <span className="font-medium">
-                          {j.leg === 2 ? "Về" : "Đi"} {dayLabel(j.departAt)}: {time(j.departAt)} {j.from} → {time(j.arriveAt)} {j.to}
-                        </span>
-                        <span className="ml-2 text-muted">
-                          {j.flightNumbers.join(", ")} · {duration(j.durationMin)} ·{" "}
-                          {j.stops === 0 ? "bay thẳng" : `${j.stops} điểm dừng`}
-                        </span>
-                        <div className="text-muted">
-                          Hạng {j.fareClass ?? "?"} · xách tay {j.handBaggage ?? "?"} · ký gửi{" "}
-                          {j.freeBaggage ?? "không có"}
-                          {j.noRefund && " · không hoàn"} · còn {j.minSeatAvl} chỗ
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="text-right">
-                    <div className="text-lg font-semibold text-brand">{vnd.format(o.priceAdt)}</div>
-                    <div className="text-xs text-muted">/ người lớn · tổng {vnd.format(o.totalPrice)}</div>
-                    <Link
-                      href={`/ve-may-bay/dat-cho?o=${encodeURIComponent(o.id)}`}
-                      className="mt-2 inline-block rounded bg-brand px-4 py-1.5 text-sm text-white"
-                    >
-                      Chọn
-                    </Link>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {urlQuery && (loading || result) && (
+        <FlightResults
+          query={urlQuery}
+          today={today}
+          loading={loading}
+          result={result}
+          sort={sort}
+          onSort={setSort}
+          filter={filter}
+          onFilter={setFilter}
+          onGo={(q) => go({ ...q, sort })}
+        />
       )}
     </div>
   );
